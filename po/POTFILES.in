@@ -28,12 +28,15 @@ src/contacts-editable-avatar.vala
 src/contacts-esd-setup.vala
 src/contacts-im-service.vala
 src/contacts-import-dialog.vala
+src/contacts-letter-dialog.vala
 src/contacts-link-operation.vala
 src/contacts-link-suggestion-grid.vala
 src/contacts-main-window.vala
 src/contacts-operation.vala
 src/contacts-preferences-window.vala
 src/contacts-qr-code-dialog.vala
+src/contacts-reach.vala
+src/contacts-row-touch.vala
 src/contacts-settings.vala
 src/contacts-setup-window.vala
 src/contacts-type-combo.vala
