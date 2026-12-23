@@ -63,7 +63,7 @@ public class Contacts.LinkSuggestionGrid : Gtk.Box {
     // Try a phone number
     unowned var phones = individual.phone_numbers;
     if (!phones.is_empty)
-      return Utils.get_first<PhoneFieldDetails> (phones).value;
+      return Phone.clean_number (Utils.get_first<PhoneFieldDetails> (phones).value);
 
     // A postal address maybe?
     unowned var addresses = individual.postal_addresses;

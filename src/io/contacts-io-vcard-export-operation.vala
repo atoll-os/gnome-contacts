@@ -200,7 +200,7 @@ public class Contacts.Io.VCardExportOperation : ExportOperation {
 
       var attr = new E.VCardAttribute (null, E.EVC_TEL);
       add_parameters_for_field_details (attr, phone_field);
-      vcard.add_attribute_with_value ((owned) attr, phone_field.value);
+      vcard.add_attribute_with_value ((owned) attr, Phone.clean_number (phone_field.value));
     }
   }
 

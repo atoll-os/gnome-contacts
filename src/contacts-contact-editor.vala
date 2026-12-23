@@ -312,6 +312,15 @@ public class Contacts.PersonaEditor : Gtk.Widget {
     chunk_child.bind_property ("raw-number", row, "text",
                                BindingFlags.SYNC_CREATE | BindingFlags.BIDIRECTIONAL);
 
+    // The entry shows what will be saved, also right after pasting
+    row.changed.connect (() => {
+      var clean = Phone.clean_number (row.text);
+      if (clean != row.text) {
+        row.text = clean;
+        row.set_position (-1);
+      }
+    });
+
     var widget = new ContactEditorProperty (row);
     widget.add_type_combo (chunk_child, TypeSet.phone);
 

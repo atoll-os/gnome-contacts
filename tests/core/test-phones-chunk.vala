@@ -9,6 +9,7 @@ void main (string[] args) {
   Test.add_func ("/core/phones-chunk/property-name-chunk", test_property_name);
   Test.add_func ("/core/phones-chunk/get-is-empty", test_is_empty);
   Test.add_func ("/core/phones-chunk/serialize-basic", test_serialize_basic);
+  Test.add_func ("/core/phones-chunk/invisible-characters", test_invisible_characters);
   Test.run ();
 }
 
@@ -62,4 +63,29 @@ private void test_serialize_basic () {
   chunk2.apply_gvariant (serialized);
   assert_nonnull (chunk.get_item (0));
   assert_true (((Contacts.Phone) chunk.get_item (0)).raw_number == "+321234567");
+}
+
+// Numbers copied from elsewhere can have characters in them that nobody sees
+private void test_invisible_characters () {
+  var contact = new Contacts.Contact.empty ();
+  var chunk = (Contacts.PhonesChunk) contact.create_chunk ("phone-numbers", null);
+  var phone = (Contacts.Phone) chunk.get_item (0);
+
+  // U+202A and U+202C, as messengers put them around a number
+  phone.raw_number = "\u202a+49 123 456\u202c";
+  assert_cmpstr (phone.raw_number, CompareOperator.EQ, "+49 123 456");
+  // U+200E, U+200F, U+2060, U+FEFF, and a tab
+  phone.raw_number = "\u200e\u200f+49\u2060123\ufeff\t456";
+  assert_cmpstr (phone.raw_number, CompareOperator.EQ, "+49123456");
+  // U+00A0 and U+2011: a space and a hyphen that don't break a line
+  phone.raw_number = "030\u00a0123\u2011456";
+  assert_cmpstr (phone.raw_number, CompareOperator.EQ, "030 123-456");
+  // Nothing but invisible characters is no number
+  phone.raw_number = "\u202a";
+  assert_true (phone.is_empty);
+
+  // The same for a number that is in the address book already
+  var stored = new Folks.PhoneFieldDetails ("\u202a+49 123\u202c", null);
+  phone = new Contacts.Phone.from_field_details (stored);
+  assert_cmpstr (phone.raw_number, CompareOperator.EQ, "+49 123");
 }
