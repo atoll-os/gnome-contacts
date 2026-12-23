@@ -298,6 +298,17 @@ public class Contacts.Store : GLib.Object {
   }
 
   /**
+   * Returns the position in the list of the individual with the given id.
+   */
+  public uint get_position (string id) {
+    for (uint i = 0; i < this.individuals.get_n_items (); i++) {
+      if (((Individual) this.individuals.get_item (i)).id == id)
+        return i;
+    }
+    return Gtk.INVALID_LIST_POSITION;
+  }
+
+  /**
    * Sets the primary address book. This will be used as the primary candidate
    * to store new contacts, and will prioritize personas coming from this store
    * when showing them.

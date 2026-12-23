@@ -55,7 +55,14 @@ public class Contacts.ContactList : Adw.Bin {
     // Wrap the listview in a scrolled window
     var sw = new Gtk.ScrolledWindow ();
     sw.hscrollbar_policy = Gtk.PolicyType.NEVER;
+#if HAVE_PRIEL
+    listview.add_css_class ("flush-rows");
+    var pinned_header = new Priel.PinnedHeader ();
+    pinned_header.child = listview;
+    sw.child = pinned_header;
+#else
     sw.child = listview;
+#endif
     this.scrolled_window = sw;
     this.selection_model.items_changed.connect (on_items_changed);
     this.child = sw;
@@ -70,12 +77,22 @@ public class Contacts.ContactList : Adw.Bin {
 
     // Create the row widget
     var row = new ContactListRow ();
+#if HAVE_PRIEL
+    var touch = new RowTouch (row);
+    item.child = touch.widget;
+    item.set_data<RowTouch> ("touch", touch);
+    row.reach_changed.connect (touch.update);
+#else
     item.child = row;
+#endif
 
     // Update the selection mode on state changes
     row.selection_mode = (this.state == UiState.SELECTING);
     var state_notify_handler = this.notify["state"].connect ((obj, pspec) => {
       row.selection_mode = (this.state == UiState.SELECTING);
+#if HAVE_PRIEL
+      update_touch (item);
+#endif
     });
     item.set_data<ulong> ("state-notify-handler", state_notify_handler);
 
@@ -115,17 +132,41 @@ public class Contacts.ContactList : Adw.Bin {
 
   private void on_bind_item (Object object) {
     unowned var item = (Gtk.ListItem) object;
-    unowned var row = (ContactListRow) item.child;
+    unowned var row = get_row (item);
     unowned var individual = (Individual?) item.item;
 
     row.individual = individual;
+#if HAVE_PRIEL
+    update_touch (item);
+#endif
   }
+
+#if HAVE_PRIEL
+  // In the selection mode a row can only be selected
+  private void update_touch (Gtk.ListItem item) {
+    unowned var touch = item.get_data<RowTouch> ("touch");
+    unowned var row = get_row (item);
+    touch.set_individual (row.selection_mode? null : row.individual);
+  }
+#endif
 
   private void on_unbind_item (Object object) {
     unowned var item = (Gtk.ListItem) object;
-    unowned var row = (ContactListRow) item.child;
+    unowned var row = get_row (item);
 
     row.individual = null;
+#if HAVE_PRIEL
+    update_touch (item);
+#endif
+  }
+
+  private unowned ContactListRow get_row (Gtk.ListItem item) {
+#if HAVE_PRIEL
+    unowned var context_bin = (Priel.ContextBin) item.child;
+    return (ContactListRow) ((Priel.SwipeBin) context_bin.child).child;
+#else
+    return (ContactListRow) item.child;
+#endif
   }
 
   private void on_create_header (Object object) {
@@ -259,6 +300,9 @@ public class Contacts.ContactList : Adw.Bin {
 
     public signal void toggle_marked (bool select);
 
+    // The contact got or lost a phone number or an email address
+    public signal void reach_changed ();
+
     construct {
       this.orientation = Gtk.Orientation.HORIZONTAL;
       this.spacing = 12;
@@ -290,6 +334,7 @@ public class Contacts.ContactList : Adw.Bin {
       append (selector_button);
       this.selector_button = selector_button;
 
+#if !HAVE_PRIEL
       // Connect events right-click and long-press
       var secondary_click_gesture = new Gtk.GestureClick ();
       secondary_click_gesture.button = Gdk.BUTTON_SECONDARY;
@@ -299,11 +344,14 @@ public class Contacts.ContactList : Adw.Bin {
       var long_press_gesture = new Gtk.GestureLongPress ();
       long_press_gesture.pressed.connect (on_long_press);
       add_controller (long_press_gesture);
+#endif
     }
 
     private void update_individual (Individual? individual) {
       if (this._individual != null) {
         this._individual.notify["display-name"].disconnect (on_name_notify);
+        this._individual.notify["phone-numbers"].disconnect (on_reach_notify);
+        this._individual.notify["email-addresses"].disconnect (on_reach_notify);
       }
       this._individual = individual;
 
@@ -315,13 +363,20 @@ public class Contacts.ContactList : Adw.Bin {
 
       this.name_label.label = individual.display_name;
       this._individual.notify["display-name"].connect (on_name_notify);
+      this._individual.notify["phone-numbers"].connect (on_reach_notify);
+      this._individual.notify["email-addresses"].connect (on_reach_notify);
       this.avatar.individual = individual;
+    }
+
+    private void on_reach_notify (Object object, ParamSpec pspec) {
+      reach_changed ();
     }
 
     private void on_name_notify (Object object, ParamSpec pspec) {
       this.name_label.label = this.individual.display_name;
     }
 
+#if !HAVE_PRIEL
     private void on_right_click (Gtk.GestureClick gesture, int n_press, double x, double y) {
       toggle_marked (true);
     }
@@ -329,6 +384,7 @@ public class Contacts.ContactList : Adw.Bin {
     private void on_long_press (Gtk.GestureLongPress gesture, double x, double y) {
       toggle_marked (false);
     }
+#endif
 
     private void on_selector_button_toggled (Gtk.CheckButton selector_button) {
       // We have to be careful here: we want to handle the case where a user
