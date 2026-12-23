@@ -113,12 +113,11 @@ contacts_vala_sources = files(
   'contacts-setup-window.vala',
   'contacts-type-combo.vala',
   'contacts-ui-state.vala',
-  'main.vala',
 )
 
-contacts_c_sources = [
+contacts_c_sources = files(
   'cc-crop-area.c',
-]
+)
 
 contacts_ui_deps = [ libcontacts_dep ]
 contacts_ui_vala_args = contacts_vala_args
@@ -139,7 +138,7 @@ contacts_sources = [
   resources,
 ]
 
-executable('gnome-contacts', contacts_sources,
+executable('gnome-contacts', contacts_sources, 'main.vala',
   include_directories: config_h_dir,
   vala_args: contacts_ui_vala_args,
   c_args: contacts_c_args,

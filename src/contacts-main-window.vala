@@ -26,6 +26,11 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     { "show-contact-qr-code", show_contact_qr_code },
     { "unlink-contact", unlink_contact },
     { "delete-contact", delete_contact },
+    // These are for a contact in the list, the target is its id
+    { "toggle-favorite-of", toggle_favorite_of, "s" },
+    { "show-qr-code-of", show_qr_code_of, "s" },
+    { "select-contact", select_contact, "s" },
+    { "delete-contact-of", delete_contact_of, "s" },
     { "sort-on", null, "s", "'surname'", sort_on_changed },
     { "undo-operation", undo_operation_action, "s" },
     { "cancel-operation", cancel_operation_action, "s" },
@@ -356,6 +361,41 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
 
     var selection = this.selection_model.selected.get_selection ().copy ();
     this.contact_pane.show_contact (null);
+    delete_contacts (selection);
+  }
+
+  private void toggle_favorite_of (SimpleAction action, Variant? parameter) {
+    var individual = this.store.get_individual (parameter.get_string ());
+    if (individual == null)
+      return;
+
+    individual.is_favourite = !individual.is_favourite;
+    if (individual == get_selected_individual ())
+      update_favorite_actions (individual.is_favourite);
+  }
+
+  private void show_qr_code_of (SimpleAction action, Variant? parameter) {
+    var individual = this.store.get_individual (parameter.get_string ());
+    if (individual != null)
+      new QrCodeDialog.for_contact (individual).present (this);
+  }
+
+  private void select_contact (SimpleAction action, Variant? parameter) {
+    var position = this.store.get_position (parameter.get_string ());
+    if (position == Gtk.INVALID_LIST_POSITION)
+      return;
+
+    this.state = UiState.SELECTING;
+    this.selection_model.marked.select_item (position, false);
+  }
+
+  private void delete_contact_of (SimpleAction action, Variant? parameter) {
+    var position = this.store.get_position (parameter.get_string ());
+    if (position == Gtk.INVALID_LIST_POSITION)
+      return;
+
+    var selection = new Gtk.Bitset.empty ();
+    selection.add (position);
     delete_contacts (selection);
   }
 
