@@ -84,6 +84,10 @@ public class Contacts.ContactList : Adw.Bin {
                                           BindingFlags.SYNC_CREATE);
     item.set_data<Binding> ("sel-binding", sel_binding);
 
+    // Without this, a screen reader has no name for the item itself
+    row.name_label.bind_property ("label", item, "accessible-label",
+                                  BindingFlags.SYNC_CREATE);
+
     // Listen to the toggle-marked signal
     row.toggle_marked.connect ((select) => {
       this.state = UiState.SELECTING;
@@ -222,7 +226,7 @@ public class Contacts.ContactList : Adw.Bin {
 
     private const int LIST_AVATAR_SIZE = 48;
 
-    private unowned Gtk.Label name_label;
+    public unowned Gtk.Label name_label { get; private set; }
     private unowned Avatar avatar;
     private unowned Gtk.CheckButton selector_button;
 
