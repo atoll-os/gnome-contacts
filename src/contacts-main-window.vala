@@ -42,6 +42,11 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   [GtkChild]
   private unowned Gtk.Widget list_pane;
   [GtkChild]
+  private unowned Gtk.Widget empty_page;
+  [GtkChild]
+  private unowned Gtk.Widget no_results_page;
+  private bool contacts_shown = false;
+  [GtkChild]
   public unowned Gtk.SearchEntry filter_entry;
   [GtkChild]
   private unowned Adw.Bin contacts_list_container;
@@ -169,9 +174,25 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
    * only show a loading spinner.
    */
   public void show_contact_list () {
-    // FIXME: if no contact is loaded per backend, I must place a sign
-    // saying "import your contacts/add online account"
-    this.list_pane_stack.visible_child = this.list_pane;
+    if (this.contacts_shown)
+      return;
+
+    this.contacts_shown = true;
+    this.store.individuals.items_changed.connect (() => update_list_page ());
+    this.store.quiescent.connect (() => update_list_page ());
+    update_list_page ();
+  }
+
+  private void update_list_page () {
+    if (!this.contacts_shown)
+      return;
+
+    if (this.store.individuals.get_n_items () > 0)
+      this.list_pane_stack.visible_child = this.list_pane;
+    else if (this.filter_entry.text != "")
+      this.list_pane_stack.visible_child = this.no_results_page;
+    else if (this.store.aggregator.is_quiescent) // Else there may be more to come
+      this.list_pane_stack.visible_child = this.empty_page;
   }
 
   private void on_marked_contacts_changed (Gtk.SelectionModel marked,
@@ -706,6 +727,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private void filter_entry_changed (Gtk.Editable editable) {
     unowned var query = this.store.query_filter.query as SimpleQuery;
     query.query_string = this.filter_entry.text;
+    update_list_page ();
   }
 
   private unowned Individual? get_selected_individual () {

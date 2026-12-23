@@ -202,6 +202,55 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
                 vexpand: true;
               }
             }
+
+            Adw.StatusPage empty_page {
+              icon-name: "org.gnome.Contacts-symbolic";
+              title: _("No Contacts Yet");
+              description: _("Add somebody, import a file, or connect an online account in the preferences");
+
+              child: Box {
+                orientation: vertical;
+                spacing: 12;
+                halign: center;
+
+                Button {
+                  label: _("_Add Contact");
+                  use-underline: true;
+                  action-name: "win.new-contact";
+
+                  styles [
+                    "pill",
+                    "suggested-action",
+                  ]
+                }
+
+                Button {
+                  label: _("_Import From File…");
+                  use-underline: true;
+                  action-name: "app.import";
+
+                  styles [
+                    "pill",
+                  ]
+                }
+
+                Button {
+                  label: _("_Preferences");
+                  use-underline: true;
+                  action-name: "app.show-preferences";
+
+                  styles [
+                    "pill",
+                  ]
+                }
+              };
+            }
+
+            Adw.StatusPage no_results_page {
+              icon-name: "system-search-symbolic";
+              title: _("No Results Found");
+              description: _("Try a different search");
+            }
           }
 
           [bottom]
