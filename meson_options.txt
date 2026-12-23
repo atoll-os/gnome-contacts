@@ -24,3 +24,8 @@ option('goa',
   value: true,
   description: 'Whether to build with GNOME Online Accounts support.',
 )
+option('priel',
+  type: 'feature',
+  value: 'auto',
+  description: 'Touch gestures in the contact list, with the Priel widgets',
+)
