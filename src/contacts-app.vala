@@ -249,6 +249,10 @@ public class Contacts.App : Adw.Application {
     GLib.Environment.set_application_name (_("Contacts"));
     Gtk.Window.set_default_icon_name (Config.APP_ID);
 
+    // The name in the contact page can be selected and is the first thing to
+    // get the focus: don't show it as selected whenever a contact is opened
+    Gtk.Settings.get_default ().gtk_label_select_on_focus = false;
+
     create_actions ();
   }
 
