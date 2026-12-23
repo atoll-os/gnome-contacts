@@ -45,18 +45,21 @@ and valac then says "Package `priel-0' not found".
 ### The right item
 
 A list gives its rows to other items when it scrolls, jumps or is filtered, also while a swipe settles or a menu is
-open. The wrong item here is a call to the wrong person.
+open. The wrong item here is a message to the wrong person.
 
 - The item's stable id is the target of the action. The handler uses only that and never asks the row.
 - Every bind makes **new** action objects. `priel_swipe_action_set_action_target ()` on an object that stays in the bin
-  is safe since 0.0.3 for a swipe that was let go, but while the finger is down the new target counts, and the swipe calls
-  another person than the one it began on. A new object ends that drag.
+  is safe since 0.0.3 for a swipe that was let go, but while the finger is down the new target counts, and the swipe is
+  about another person than the one it began on. A new object ends that drag.
 - A menu closes when its row gets another item (`priel_context_bin_popdown ()`). Setting the model of an open menu
   replaces it under the finger.
 - `touch-test` has a test for each. Both fail when the target is changed in place and the menu stays open.
 
 Rules that held:
 
+- No swipe does what cannot be taken back. A quick jerk of 30 px counts as a swipe
+  ([priel#27](https://github.com/atoll-os/priel/issues/27)), so a swipe never calls: it opens a message that still has to
+  be sent. `touch-test` looks at the actions on both sides of a row.
 - Everything a swipe does is in the menu too, and on the page the row opens. `touch-test` checks the first.
 - The actions are window actions with the item's id as target. Swipe, menu and buttons share them.
 - A mouse does not swipe, and that is right. Do not set `allow-mouse-drag` in the app.

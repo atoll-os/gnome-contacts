@@ -22,8 +22,10 @@ void main (string[] args) {
   Test.add_func ("/touch/with-number", Contacts.TouchTests.with_number);
   Test.add_func ("/touch/without-number", Contacts.TouchTests.without_number);
   Test.add_func ("/touch/no-contact", Contacts.TouchTests.no_contact);
+  Test.add_func ("/touch/no-app", Contacts.TouchTests.no_app);
   if (Gtk.init_check ()) {
     Adw.init ();
+    Test.add_func ("/touch/swipe-never-calls", Contacts.TouchTests.swipe_never_calls);
     Test.add_func ("/touch/swipe-keeps-contact", Contacts.TouchTests.swipe_keeps_contact);
     Test.add_func ("/touch/menu-keeps-contact", Contacts.TouchTests.menu_keeps_contact);
   } else {
@@ -118,11 +120,10 @@ namespace Contacts.TouchTests {
   private void with_number () {
     var individual = create_individual ("+49 30 23125 001");
 
-    var call = RowTouch.create_swipe_action (individual, Reach.Kind.CALL, Priel.SwipeRole.SUCCESS);
-    assert_nonnull (call);
-    assert_cmpstr (call.action_name, CompareOperator.EQ, "win.call-contact");
-    assert_cmpstr (call.action_target.get_string (), CompareOperator.EQ, individual.id);
-    assert_nonnull (RowTouch.create_swipe_action (individual, Reach.Kind.MESSAGE, Priel.SwipeRole.ACCENT));
+    var message = RowTouch.create_swipe_action (individual);
+    assert_nonnull (message);
+    assert_cmpstr (message.action_name, CompareOperator.EQ, "win.message-contact");
+    assert_cmpstr (message.action_target.get_string (), CompareOperator.EQ, individual.id);
 
     // All that a swipe does is in the menu as well
     assert_cmpstr (list_actions (RowTouch.create_menu (individual)), CompareOperator.EQ,
@@ -132,16 +133,51 @@ namespace Contacts.TouchTests {
   private void without_number () {
     var individual = create_individual (null);
 
-    assert_null (RowTouch.create_swipe_action (individual, Reach.Kind.CALL, Priel.SwipeRole.SUCCESS));
-    assert_null (RowTouch.create_swipe_action (individual, Reach.Kind.MESSAGE, Priel.SwipeRole.ACCENT));
+    assert_null (RowTouch.create_swipe_action (individual));
     assert_cmpstr (list_actions (RowTouch.create_menu (individual)), CompareOperator.EQ,
                    "toggle-favorite-of show-qr-code-of select-contact delete-contact-of");
   }
 
   // As in the selection mode
   private void no_contact () {
-    assert_null (RowTouch.create_swipe_action (null, Reach.Kind.CALL, Priel.SwipeRole.SUCCESS));
+    assert_null (RowTouch.create_swipe_action (null));
     assert_cmpint (RowTouch.create_menu (null).get_n_items (), CompareOperator.EQ, 0);
+  }
+
+  // Nothing opens "sms:": the swipe does not become something else
+  private void no_app () {
+    var individual = create_individual ("+49 30 23125 001");
+    var app = AppInfo.get_default_for_uri_scheme ("sms");
+    assert_nonnull (app);
+
+    AppInfo.reset_type_associations ("x-scheme-handler/sms");
+    if (AppInfo.get_default_for_uri_scheme ("sms") != null) {
+      Test.skip ("This system has an app for sms: of its own");
+    } else {
+      assert_null (RowTouch.create_swipe_action (individual));
+      assert_cmpstr (list_actions (RowTouch.create_menu (individual)), CompareOperator.EQ,
+                     "call-contact toggle-favorite-of show-qr-code-of select-contact delete-contact-of");
+    }
+
+    try {
+      app.set_as_default_for_type ("x-scheme-handler/sms");
+    } catch (Error e) {
+      error ("Couldn't register the app again: %s", e.message);
+    }
+  }
+
+  // A quick jerk counts as a swipe, and a call can't be taken back. This looks
+  // at the row itself, so that it also sees an action that is added later.
+  private void swipe_never_calls () {
+    var touch = new RowTouch (new Gtk.Label ("Row"));
+    var swipe_bin = (Priel.SwipeBin) touch.widget.child;
+    touch.set_individual (create_individual ("+49 30 23125 001"));
+
+    assert_nonnull (swipe_bin.start_action);
+    foreach (var action in new Priel.SwipeAction?[] { swipe_bin.start_action, swipe_bin.end_action }) {
+      if (action != null)
+        assert_cmpstr (action.action_name, CompareOperator.EQ, "win.message-contact");
+    }
   }
 
   // The list gives the row to somebody else while the swipe is still settling:
@@ -154,17 +190,14 @@ namespace Contacts.TouchTests {
     var touch = new RowTouch (new Gtk.Label ("Row"));
     var swipe_bin = (Priel.SwipeBin) touch.widget.child;
     touch.set_individual (first);
-    var call = swipe_bin.start_action;
-    var message = swipe_bin.end_action;
+    var message = swipe_bin.start_action;
 
     touch.set_individual (null);
     assert_null (swipe_bin.start_action);
     touch.set_individual (second);
 
-    assert_cmpstr (call.action_target.get_string (), CompareOperator.EQ, first.id);
     assert_cmpstr (message.action_target.get_string (), CompareOperator.EQ, first.id);
     assert_cmpstr (swipe_bin.start_action.action_target.get_string (), CompareOperator.EQ, second.id);
-    assert_cmpstr (swipe_bin.end_action.action_target.get_string (), CompareOperator.EQ, second.id);
   }
 
   private Gtk.Popover? find_popover (Gtk.Widget widget) {

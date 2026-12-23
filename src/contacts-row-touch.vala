@@ -5,14 +5,17 @@
 using Folks;
 
 /**
- * What a finger can do with a row of the contact list: a swipe calls or
- * writes, a long press (or a right click) opens a menu with that and more.
+ * What a finger can do with a row of the contact list: a swipe writes a
+ * message, a long press (or a right click) opens a menu with that and more.
+ *
+ * No swipe calls. A quick jerk is enough for a swipe, a "tel:" link may dial
+ * at once, and a call can't be taken back.
  *
  * A list gives its rows to other contacts whenever it scrolls or jumps, also
  * while a swipe is still settling or a menu is open. Neither may end up with
  * another contact than the one that was touched. So the id of the contact is
  * in the action itself, and every contact gets new actions: changing the
- * target of an action that is under way would change whom it calls.
+ * target of an action that is under way would change whom it writes to.
  */
 public class Contacts.RowTouch : Object {
 
@@ -45,10 +48,7 @@ public class Contacts.RowTouch : Object {
 
   /** Call this when a phone number or an email address came or went */
   public void update () {
-    this.swipe_bin.start_action = create_swipe_action (this.individual, Reach.Kind.CALL,
-                                                       Priel.SwipeRole.SUCCESS);
-    this.swipe_bin.end_action = create_swipe_action (this.individual, Reach.Kind.MESSAGE,
-                                                     Priel.SwipeRole.ACCENT);
+    this.swipe_bin.start_action = create_swipe_action (this.individual);
     update_menu ();
   }
 
@@ -56,16 +56,16 @@ public class Contacts.RowTouch : Object {
     this.widget.menu_model = create_menu (this.individual);
   }
 
-  public static Priel.SwipeAction? create_swipe_action (Individual? individual,
-                                                        Reach.Kind kind,
-                                                        Priel.SwipeRole role) {
+  /** The message to this contact, or null if there is no number or no app for it */
+  public static Priel.SwipeAction? create_swipe_action (Individual? individual) {
+    var kind = Reach.Kind.MESSAGE;
     if (!kind.is_supported () || !kind.is_possible (individual))
       return null;
 
     var action = new Priel.SwipeAction ();
     action.title = kind.get_label ();
     action.icon_name = kind.get_icon_name ();
-    action.role = role;
+    action.role = Priel.SwipeRole.ACCENT;
     action.action_name = kind.get_action_name ();
     action.action_target = new Variant.string (individual.id);
     return action;

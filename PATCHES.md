@@ -29,10 +29,11 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | docs: List the two new patches | Atoll | no | stays here |
 | build: Use the Vala bindings that Priel installs | Atoll | yes | carried |
 | docs: Priel 0.0.3 | Atoll | no | stays here |
+| contact-list: A swipe writes, it never calls | Atoll | yes | carried |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
 
 `meson test` covers the labels (`test-type-set`), the numbers (`test-phones-chunk`), the sections
-(`basic-test`) and, with Priel, what a swipe and the menu of a row offer,
+(`basic-test`) and, with Priel, what a swipe and the menu of a row offer, that no swipe calls,
 and that both stay with the contact that was touched (`touch-test`, partly only with a display).

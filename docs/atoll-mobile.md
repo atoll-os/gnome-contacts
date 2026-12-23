@@ -22,7 +22,7 @@ Also: the page opens with the name selected, and the list opens with its first h
 | Change | With | Second way | On a desktop |
 | --- | --- | --- | --- |
 | Call, Message and E-mail for the contact: a bar at the bottom edge of the page; with several numbers a sheet asks which | libadwaita | the buttons in each number's row | the same buttons under the name |
-| Swipe a row towards the end to call, towards the start to write | `PrielSwipeBin` | context menu; contact page | a mouse does not swipe |
+| Swipe a row towards the end to write a message, as in Calls | `PrielSwipeBin` | context menu; contact page | a mouse does not swipe |
 | Long press opens a context menu: Call, Message, E-mail, Favorite, QR code, Select, Delete | `PrielContextBin` | contact page and its menu; Select button | right click, Menu key |
 | Sections by letter, favorites first; the header stays while its rows pass | GTK; staying: `PrielPinnedHeader` | - | the same |
 | Tap a letter to choose another from a sheet with 48 px keys | libadwaita | search, scrolling | click, or Tab and Enter |
@@ -45,7 +45,9 @@ click starts a selection as in 51.0. Everything else is there.
   closes would lose what was typed. The keyboards were right (`input-purpose` is set for numbers, addresses, names).
 - **`PrielSelectionGesture`**: long press belongs to the menu; "Select" is in it.
 - **A floating "+"**: not a GNOME pattern; the bottom bar holds it.
-- **Swipe to delete**: one slip from calling somebody.
+- **Swipe to call**: a quick jerk of 30 px counts as a swipe ([priel#27](https://github.com/atoll-os/priel/issues/27)),
+  Atoll's Calls dials a `tel:` link at once, and a call can't be taken back. Calling is a button or a menu item.
+- **A swipe towards the start**: nothing there is harmless and needed often enough. Deleting is one slip from writing.
 
 ## Pattern for the next app
 
