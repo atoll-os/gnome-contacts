@@ -173,6 +173,9 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private void create_list_pane () {
     var contactslist = new ContactList (this.store, this.selection_model);
     bind_property ("state", contactslist, "state", BindingFlags.BIDIRECTIONAL | BindingFlags.SYNC_CREATE);
+#if HAVE_PRIEL
+    contactslist.sync_on_pull (this.sync);
+#endif
     this.contacts_list = contactslist;
     this.contacts_list_container.set_child (contactslist);
   }

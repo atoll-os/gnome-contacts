@@ -24,7 +24,7 @@ public class Contacts.ContactList : Adw.Bin {
   public UiState state { get; set; }
 
   private unowned Gtk.ListView list_view;
-  private unowned Gtk.ScrolledWindow scrolled_window;
+  private Gtk.ScrolledWindow scrolled_window;
 
   private uint top_callback = 0;
 
@@ -71,6 +71,24 @@ public class Contacts.ContactList : Adw.Bin {
   public ContactList (Store store, ContactSelectionModel selection_model) {
     Object (store: store, selection_model: selection_model);
   }
+
+#if HAVE_PRIEL
+  /**
+   * Lets a pull at the top of the list sync the address books. Without an
+   * address book on a server a pull does nothing.
+   */
+  public void sync_on_pull (AddressBookSync sync) {
+    this.child = null;
+    var refresh_view = new Priel.RefreshView ();
+    refresh_view.child = this.scrolled_window;
+    refresh_view.refresh_requested.connect (() => {
+      activate_action_variant ("win.sync", null);
+    });
+    sync.bind_property ("available", refresh_view, "enabled", BindingFlags.SYNC_CREATE);
+    sync.bind_property ("running", refresh_view, "refreshing", BindingFlags.SYNC_CREATE);
+    this.child = refresh_view;
+  }
+#endif
 
   private void on_setup_item (Object object) {
     unowned var item = (Gtk.ListItem) object;
