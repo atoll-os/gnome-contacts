@@ -54,9 +54,9 @@ public class Contacts.TypeSet : Object, GLib.ListModel  {
     for (int i = 0; i < this.descriptors.length; i++) {
       unowned var type_descr = this.descriptors[i];
 
-      if (display_name.ascii_casecmp (type_descr.display_name) != 0)
-        continue;
-      if (display_name.ascii_casecmp (type_descr.name) != 0)
+      // The name of a vCard mapping is not translated, a custom label can be
+      if (display_name.ascii_casecmp (type_descr.display_name) != 0 &&
+          display_name.ascii_casecmp (type_descr.name) != 0)
         continue;
 
       position = i;
