@@ -261,6 +261,7 @@ public class Contacts.App : Adw.Application {
 
     this.set_accels_for_action ("app.help", {"F1"});
     this.set_accels_for_action ("app.show-preferences", {"<Control>comma"});
+    this.set_accels_for_action ("win.sync", {"F5", "<Control>r"});
     this.set_accels_for_action ("app.quit", {"<Control>q"});
   }
 

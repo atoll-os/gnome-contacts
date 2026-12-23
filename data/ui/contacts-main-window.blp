@@ -21,6 +21,12 @@ menu primary_menu_popover {
 
   section {
     item {
+      label: _("_Sync Address Books");
+      action: "win.sync";
+      hidden-when: "action-disabled";
+    }
+
+    item {
       label: _("_Import From File…");
       action: "app.import";
     }

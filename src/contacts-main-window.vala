@@ -101,11 +101,21 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   public Contacts.OperationList operations { get; construct set; }
 
   private Reach reach;
+  private AddressBookSync sync;
 
   construct {
     // Actions
     add_action_entries (ACTION_ENTRIES, this);
     this.reach = new Reach (this);
+
+    this.sync = new AddressBookSync (eds_source_registry);
+    this.sync.failed.connect ((address_book) => {
+      add_toast (new Adw.Toast (_("“%s” could not be synced").printf (Markup.escape_text (address_book))));
+    });
+    var sync_action = new SimpleAction ("sync", null);
+    sync_action.activate.connect (() => this.sync.sync.begin ());
+    this.sync.bind_property ("available", sync_action, "enabled", BindingFlags.SYNC_CREATE);
+    add_action (sync_action);
 
     // Selection logic
     this.selection_model = new ContactSelectionModel (this.store.individuals);
