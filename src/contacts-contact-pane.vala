@@ -131,6 +131,11 @@ public class Contacts.ContactPane : Adw.Bin {
     this.sheet = null;
   }
 
+  public void focus_reach_bar () {
+    if (this.reach_bar != null)
+      this.reach_bar.child_focus (Gtk.DirectionType.TAB_FORWARD);
+  }
+
   private void unparent_reach_bar () {
     if (this.reach_bar == null || this.reach_bar.get_parent () == null)
       return;

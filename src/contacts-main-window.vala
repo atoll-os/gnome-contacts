@@ -156,6 +156,11 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.contact_pane.contacts_linked.connect (contact_pane_contacts_linked_cb);
     this.content_box.bind_property ("collapsed", this.contact_pane, "narrow", BindingFlags.SYNC_CREATE);
     this.contact_pane_toolbar.set_content (this.contact_pane);
+    // The page of a narrow window takes the focus when it has slid in
+    this.contact_pane_page.shown.connect (() => {
+      if (this.content_box.collapsed && this.state == UiState.SHOWING)
+        this.contact_pane.focus_reach_bar ();
+    });
   }
 
   /**
@@ -216,7 +221,6 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
         = this.state.editing ();
     this.right_header.show_end_title_buttons = !this.state.editing ();
     if (this.state.editing ()) {
-      this.done_button.label = (this.state == UiState.CREATING)? _("_Add") : _("_Done");
       // Cast is required because Gtk.Button.set_focus_on_click is deprecated and
       // we have to use Gtk.Widget.set_focus_on_click instead
       this.done_button.set_focus_on_click (true);
