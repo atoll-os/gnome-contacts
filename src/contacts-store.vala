@@ -35,6 +35,7 @@ public class Contacts.Store : GLib.Object {
   // Sorting list model (note that the sorter is public)
   private Gtk.SortListModel sort_model;
   public IndividualSorter sorter { get; private set; }
+  public IndividualSectionSorter section_sorter { get; private set; }
 
   // Filtering list model
   private Gtk.FilterListModel filter_model;
@@ -162,7 +163,8 @@ public class Contacts.Store : GLib.Object {
     // Create the sorting, filtering and selection models
     this.sorter = new IndividualSorter (settings);
     this.sort_model = new Gtk.SortListModel (this.base_model, this.sorter);
-    this.sort_model.section_sorter = new IndividualSectionSorter ();
+    this.section_sorter = new IndividualSectionSorter (this.sorter);
+    this.sort_model.section_sorter = this.section_sorter;
 
     var filter = new Gtk.EveryFilter ();
     this.query_filter = new QueryFilter (query);

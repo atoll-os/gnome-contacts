@@ -24,6 +24,12 @@ public class Contacts.ContactList : Adw.Bin {
   public UiState state { get; set; }
 
   private unowned Gtk.ListView list_view;
+  private unowned Gtk.ScrolledWindow scrolled_window;
+
+  private uint top_callback = 0;
+
+  // The button of a header, see style.css
+  private const int HEADER_HEIGHT = 36;
 
   construct {
     // Build the factory for the items/contacts
@@ -50,6 +56,8 @@ public class Contacts.ContactList : Adw.Bin {
     var sw = new Gtk.ScrolledWindow ();
     sw.hscrollbar_policy = Gtk.PolicyType.NEVER;
     sw.child = listview;
+    this.scrolled_window = sw;
+    this.selection_model.items_changed.connect (on_items_changed);
     this.child = sw;
   }
 
@@ -120,22 +128,87 @@ public class Contacts.ContactList : Adw.Bin {
     unowned var header = (Gtk.ListHeader) object;
 
     var label = new Gtk.Label ("");
-    label.halign = Gtk.Align.START;
     label.add_css_class ("heading");
     label.add_css_class ("dim-label");
 
-    header.child = label;
+    var arrow = new Gtk.Image.from_icon_name ("pan-down-symbolic");
+    arrow.add_css_class ("dim-label");
+
+    var content = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 3);
+    content.append (label);
+    content.append (arrow);
+
+    var button = new Gtk.Button ();
+    button.child = content;
+    button.halign = Gtk.Align.START;
+    button.tooltip_text = _("Jump to Another Letter");
+    button.add_css_class ("flat");
+    button.clicked.connect (choose_letter);
+
+    header.child = button;
   }
 
   private void on_bind_header (Object object) {
     unowned var header = (Gtk.ListHeader) object;
-    unowned var label = (Gtk.Label) header.child;
-    unowned var individual = (Individual) header.item;
+    unowned var button = (Gtk.Button) header.child;
+    unowned var label = (Gtk.Label) button.child.get_first_child ();
 
+    label.label = get_section_label ((Individual) header.item);
+  }
+
+  private string get_section_label (Individual individual) {
     if (individual.is_favourite)
-      label.label = _("Favorites");
-    else
-      label.label = _("All Contacts");
+      return _("Favorites");
+    return this.store.section_sorter.get_letter (individual);
+  }
+
+  private void choose_letter () {
+    var dialog = new LetterDialog ();
+
+    uint start = 0, end = 0;
+    while (end < this.selection_model.get_n_items ()) {
+      this.selection_model.get_section (end, out start, out end);
+      dialog.add_section (get_section_label ((Individual) this.selection_model.get_item (start)), start);
+    }
+
+    dialog.chosen.connect (scroll_to_section);
+    dialog.present (this);
+  }
+
+  private void scroll_to_section (uint position) {
+    // The list scrolls only as far as it has to for the row to be visible, so
+    // move the row up after that, to below the header of its section
+    this.list_view.scroll_to (position, Gtk.ListScrollFlags.FOCUS, null);
+    unowned var row = this.list_view.get_focus_child ();
+    if (row == null)
+      return;
+
+    var frames = 0;
+    this.list_view.add_tick_callback (() => {
+      Graphene.Rect bounds;
+      if (row.compute_bounds (this.scrolled_window, out bounds))
+        this.scrolled_window.vadjustment.value += bounds.origin.y - HEADER_HEIGHT;
+      // The heights of rows that were never shown are a guess at first
+      return (++frames < 4)? Source.CONTINUE : Source.REMOVE;
+    });
+  }
+
+  // The list stays with the row that is at its top edge, and so hides what is
+  // sorted in before that: while contacts are loading, the first header and the
+  // favorites. Who is at the top wants to see the top.
+  private void on_items_changed () {
+    if (this.scrolled_window.vadjustment.value > 0 || this.top_callback != 0)
+      return;
+
+    var frames = 0;
+    this.top_callback = this.list_view.add_tick_callback (() => {
+      this.scrolled_window.vadjustment.value = 0;
+      // The list has moved in the layout of the first frame
+      if (++frames < 3)
+        return Source.CONTINUE;
+      this.top_callback = 0;
+      return Source.REMOVE;
+    });
   }
 
   public void scroll_to_selected () {

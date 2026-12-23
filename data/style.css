@@ -119,3 +119,15 @@
   min-width: 72px;
   min-height: 36px;
 }
+
+/* The sections of the list, and the dialog to jump to one of them */
+.contact-list header button {
+  padding: 0 6px;
+  min-height: 36px;
+}
+
+.contacts-letter-button {
+  padding: 5px;
+  min-width: 38px;
+  min-height: 38px;
+}

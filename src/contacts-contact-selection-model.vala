@@ -50,6 +50,9 @@ public class Contacts.ContactSelectionModel : Object, GLib.ListModel,
 
   construct {
     this.base_model.items_changed.connect (on_base_model_items_changed);
+    unowned var section_model = this.base_model as Gtk.SectionModel;
+    if (section_model != null)
+      section_model.sections_changed.connect ((pos, n_items) => sections_changed (pos, n_items));
 
     this.selected = new Gtk.SingleSelection (this.base_model);
     this.selected.can_unselect = true;
