@@ -22,7 +22,7 @@ if priel_dep.found()
       contacts_sources,
       'touch-test.vala',
       include_directories: config_h_dir,
-      vala_args: contacts_ui_vala_args,
+      vala_args: contacts_vala_args,
       c_args: contacts_c_args,
       dependencies: contacts_ui_deps,
     ),
