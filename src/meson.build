@@ -120,18 +120,9 @@ contacts_c_sources = files(
 )
 
 contacts_ui_deps = [ libcontacts_dep ]
-contacts_ui_vala_args = contacts_vala_args
 if priel_dep.found()
   contacts_vala_sources += files('contacts-row-touch.vala')
-
-  # Priel comes with a GIR file, but without bindings for Vala
-  priel_gir = priel_dep.get_variable('prefix') / 'share' / 'gir-1.0' / 'Priel-0.gir'
-  priel_vapi = gnome.generate_vapi('priel-0',
-    sources: priel_gir,
-    packages: [ 'gtk4', 'libadwaita-1' ],
-  )
-  contacts_ui_deps += [ priel_vapi, priel_dep ]
-  contacts_ui_vala_args += [ '--vapidir', meson.current_build_dir() ]
+  contacts_ui_deps += [ priel_dep ]
 endif
 
 contacts_sources = [
@@ -142,7 +133,7 @@ contacts_sources = [
 
 executable('gnome-contacts', contacts_sources, 'main.vala',
   include_directories: config_h_dir,
-  vala_args: contacts_ui_vala_args,
+  vala_args: contacts_vala_args,
   c_args: contacts_c_args,
   dependencies: contacts_ui_deps,
   install: true,
