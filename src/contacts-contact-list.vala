@@ -28,9 +28,6 @@ public class Contacts.ContactList : Adw.Bin {
 
   private uint top_callback = 0;
 
-  // The button of a header, see style.css
-  private const int HEADER_HEIGHT = 36;
-
   construct {
     // Build the factory for the items/contacts
     var factory = new Gtk.SignalListItemFactory ();
@@ -238,21 +235,36 @@ public class Contacts.ContactList : Adw.Bin {
     dialog.present (this);
   }
 
+  // All headers are a line of text and so have the same height
+  private int get_header_height () {
+    for (unowned var child = this.list_view.get_first_child (); child != null; child = child.get_next_sibling ()) {
+      if (child.css_name == "header" && child.get_height () > 0)
+        return child.get_height ();
+    }
+    return 0;
+  }
+
   private void scroll_to_section (uint position) {
     // The list scrolls only as far as it has to for the row to be visible, so
-    // move the row up after that, to below the header of its section
+    // move the header of its section up after that. How high that is depends on
+    // the size of the text.
     this.list_view.scroll_to (position, Gtk.ListScrollFlags.FOCUS, null);
     unowned var row = this.list_view.get_focus_child ();
     if (row == null)
       return;
 
+    // The list only guesses the heights of rows that were never shown, and so
+    // its own height: go on until the row stays where it is
     var frames = 0;
+    var still = 0;
     this.list_view.add_tick_callback (() => {
+      unowned var adjustment = this.scrolled_window.vadjustment;
+      var before = adjustment.value;
       Graphene.Rect bounds;
       if (row.compute_bounds (this.scrolled_window, out bounds))
-        this.scrolled_window.vadjustment.value += bounds.origin.y - HEADER_HEIGHT;
-      // The heights of rows that were never shown are a guess at first
-      return (++frames < 4)? Source.CONTINUE : Source.REMOVE;
+        adjustment.value += bounds.origin.y - get_header_height ();
+      still = (Math.fabs (adjustment.value - before) < 1)? still + 1 : 0;
+      return (still < 3 && ++frames < 30)? Source.CONTINUE : Source.REMOVE;
     });
   }
 
