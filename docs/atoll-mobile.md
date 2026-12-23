@@ -1,0 +1,52 @@
+# Contacts on a phone
+
+One page on what Atoll changes in GNOME Contacts 51 and why. Measured at 360x780 logical pixels in
+German, with invented contacts; the pictures are on the `media` branch.
+
+## What gets in the way
+
+| On a phone I want to | Contacts 51.0 |
+| --- | --- |
+| call somebody | impossible: a number is text, there is no button for it anywhere |
+| write to somebody | e-mail only, from a small button in a row |
+| know which number is the mobile | in a translated Contacts the label is missing, and the editor shows the first label of the list ("Assistant") |
+| find somebody | one section, "All Contacts", for the whole list; search and "+" at the top edge |
+| act on a contact in the list | a long press starts a selection, with buttons cut to "Exportie…" and "Verknüp…" |
+| add a number | the editor asks for the e-mail address first; every empty field carries a "Label" row |
+| start | an empty address book and a search without a result are both an empty page |
+
+Also: the page opens with the name selected, and the list opens with its first header cut off.
+
+## What changes
+
+| Change | With | Second way | On a desktop |
+| --- | --- | --- | --- |
+| Call, Message and E-mail for the contact: a bar at the bottom edge of the page; with several numbers a sheet asks which | libadwaita | the buttons in each number's row | the same buttons under the name |
+| Swipe a row towards the end to call, towards the start to write | `PrielSwipeBin` | context menu; contact page | a mouse does not swipe |
+| Long press opens a context menu: Call, Message, E-mail, Favorite, QR code, Select, Delete | `PrielContextBin` | contact page and its menu; Select button | right click, Menu key |
+| Sections by letter, favorites first; the header stays while its rows pass | GTK; staying: `PrielPinnedHeader` | - | the same |
+| Tap a letter to choose another from a sheet with 48 px keys | libadwaita | search, scrolling | click, or Tab and Enter |
+| Search and "+" at the bottom edge while the window is narrow | libadwaita | Ctrl+F, Ctrl+N, typing | at the top, as before |
+| Pull down to sync the online address books | `PrielRefreshView` | "Sync Address Books" in the menu, F5, Ctrl+R | menu and keys |
+| The editor asks for the number before the e-mail, starts in the name, and shows a label only for a field with content | libadwaita | - | the same |
+| A page that says what to do when there is nothing | libadwaita | - | the same |
+
+Call and Message show only when an app opens `tel:` and `sms:`. The sync is offered only while an address
+book is enabled that can sync; the server is asked, and what it sends arrives as it always does.
+
+Without Priel (`-Dpriel=disabled`) the list has no swipe, no pull and no staying header, and a long press or right
+click starts a selection as in 51.0. Everything else is there.
+
+## Left out
+
+- **A letter strip at the edge**: 27 targets of 20 px beside a scrollbar and the shell's back swipe. The sheet does
+  the same with full-size keys and works from the keyboard.
+- **The editor as a sheet**: it is already a page of its own with Cancel and Done. A sheet that a downward drag
+  closes would lose what was typed. The keyboards were right (`input-purpose` is set for numbers, addresses, names).
+- **`PrielSelectionGesture`**: long press belongs to the menu; "Select" is in it.
+- **A floating "+"**: not a GNOME pattern; the bottom bar holds it.
+- **Swipe to delete**: one slip from calling somebody.
+
+## Pattern for the next app
+
+See [atoll-priel-pattern.md](atoll-priel-pattern.md).

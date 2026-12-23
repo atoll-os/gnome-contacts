@@ -15,3 +15,21 @@ foreach _test : test_names
     suite: 'src',
   )
 endforeach
+
+if priel_dep.found()
+  test('touch-test',
+    executable('touch-test',
+      contacts_sources,
+      'touch-test.vala',
+      include_directories: config_h_dir,
+      vala_args: contacts_ui_vala_args,
+      c_args: contacts_c_args,
+      dependencies: contacts_ui_deps,
+    ),
+    suite: 'src',
+    env: {
+      'XDG_DATA_HOME': meson.current_build_dir() / 'touch-test-data',
+      'XDG_CONFIG_HOME': meson.current_build_dir() / 'touch-test-data',
+    },
+  )
+endif

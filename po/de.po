@@ -1021,6 +1021,78 @@ msgstr "Speichert, ob das Fenster derzeit maximiert ist."
 msgid "Is the window fullscreen"
 msgstr "Ist das Fenster maximiert"
 
+#: data/ui/contacts-main-window.blp:24
+msgid "_Sync Address Books"
+msgstr "Adressbücher _abgleichen"
+
+#: data/ui/contacts-main-window.blp:214
+msgid "No Contacts Yet"
+msgstr "Noch keine Kontakte"
+
+#: data/ui/contacts-main-window.blp:215
+msgid "Add somebody, import a file, or connect an online account in the preferences"
+msgstr "Fügen Sie jemanden hinzu, importieren Sie eine Datei oder verbinden Sie ein Online-Konto in den Einstellungen"
+
+#: data/ui/contacts-main-window.blp:223
+msgid "_Add Contact"
+msgstr "Kontakt _hinzufügen"
+
+#: data/ui/contacts-main-window.blp:257
+msgid "No Results Found"
+msgstr "Keine Ergebnisse gefunden"
+
+#: data/ui/contacts-main-window.blp:258
+msgid "Try a different search"
+msgstr "Versuchen Sie eine andere Suche"
+
+#: data/ui/contacts-shortcuts-dialog.blp:36
+msgctxt "shortcut window"
+msgid "Sync address books"
+msgstr "Adressbücher abgleichen"
+
+#: src/contacts-contact-list.vala:234
+msgid "Select"
+msgstr "Auswählen"
+
+#: src/contacts-contact-list.vala:268
+msgid "Jump to Another Letter"
+msgstr "Zu einem anderen Buchstaben springen"
+
+#: src/contacts-letter-dialog.vala:15
+msgid "Jump to"
+msgstr "Springen zu"
+
+#: src/contacts-main-window.vala:118
+#, c-format
+msgid "“%s” could not be synced"
+msgstr "»%s« konnte nicht abgeglichen werden"
+
+#: src/contacts-reach.vala:34
+msgid "Call"
+msgstr "Anrufen"
+
+#: src/contacts-reach.vala:35
+msgid "Message"
+msgstr "Nachricht"
+
+#: src/contacts-reach.vala:36
+msgid "Email"
+msgstr "E-Mail"
+
+#: src/contacts-contact-sheet.vala:254
+#, c-format
+msgid "Call %s"
+msgstr "%s anrufen"
+
+#: src/contacts-contact-sheet.vala:251
+#, c-format
+msgid "Send a message to %s"
+msgstr "Eine Nachricht an %s senden"
+
+#: src/contacts-reach.vala:194
+msgid "No app could be opened for this"
+msgstr "Dafür konnte keine Anwendung geöffnet werden"
+
 #~ msgid "Change Addressbook"
 #~ msgstr "Adressbuch wechseln"
 

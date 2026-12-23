@@ -75,6 +75,12 @@ if get_option('goa')
   add_project_arguments('-D', 'HAVE_GOA', language: 'vala')
 endif
 
+# Priel (touch gestures)
+priel_dep = dependency('priel-0', required: get_option('priel'))
+if priel_dep.found()
+  add_project_arguments('-D', 'HAVE_PRIEL', language: 'vala')
+endif
+
 valadoc = find_program('valadoc', required: get_option('docs'))
 blueprint_compiler = find_program('blueprint-compiler')
 

@@ -119,7 +119,7 @@ public class Contacts.SearchProvider : Object {
       if (phone != null && phone.value != null && phone.value != "") {
         if (description.len > 0)
           description.append (" / ");
-        description.append (phone.value);
+        description.append (Phone.clean_number (phone.value));
       }
 
       meta["description"] = description.str;

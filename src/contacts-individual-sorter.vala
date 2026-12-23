@@ -35,8 +35,8 @@ public class Contacts.IndividualSorter : Gtk.Sorter {
       return a.is_favourite? Gtk.Ordering.SMALLER : Gtk.Ordering.LARGER;
 
     // Both are (non-)favourites: sort by either first name or surname (user preference)
-    unowned var a_name = this.sort_on_surname? try_get_surname (a) : a.display_name;
-    unowned var b_name = this.sort_on_surname? try_get_surname (b) : b.display_name;
+    unowned var a_name = get_sort_name (a);
+    unowned var b_name = get_sort_name (b);
 
     int names_cmp = a_name.collate (b_name);
     if (names_cmp != 0)
@@ -44,6 +44,11 @@ public class Contacts.IndividualSorter : Gtk.Sorter {
 
     // Since we want total ordering, compare uuids as a last resort
     return Gtk.Ordering.from_cmpfunc (strcmp (a.id, b.id));
+  }
+
+  /** Returns the name that the given individual is sorted by */
+  public unowned string get_sort_name (Individual indiv) {
+    return this.sort_on_surname? try_get_surname (indiv) : indiv.display_name;
   }
 
   private unowned string try_get_surname (Individual indiv) {

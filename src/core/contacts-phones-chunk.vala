@@ -48,11 +48,12 @@ public class Contacts.Phone : BinChunkChild {
 
   /**
    * The "raw" phone number as inputted by a user or from a contact. It may or
-   * may not be an actual valid phone number.
+   * may not be an actual valid phone number, but never has characters in it
+   * that nobody can see, see {@link clean_number}.
    */
   public string raw_number {
     get { return this._raw_number; }
-    set { change_string_prop ("raw-number", ref this._raw_number, value); }
+    set { change_string_prop ("raw-number", ref this._raw_number, clean_number (value)); }
   }
   private string _raw_number = "";
 
@@ -72,6 +73,67 @@ public class Contacts.Phone : BinChunkChild {
   public Phone.from_field_details (PhoneFieldDetails phone_field) {
     this.raw_number = phone_field.value;
     this.parameters = phone_field.parameters;
+  }
+
+  /** Whether somebody can answer at this number, unlike at a fax or a pager */
+  public bool has_voice {
+    get {
+      foreach (var type in this.parameters["type"]) {
+        switch (type.up ()) {
+          case "FAX":
+          case "PAGER":
+          case "X-EVOLUTION-TELEX":
+          case "X-EVOLUTION-TTYTDD":
+            return false;
+        }
+      }
+      return true;
+    }
+  }
+
+  /**
+   * Returns the URI that calls ("tel") or writes to ("sms") this number,
+   * without the spaces and signs that are only there for reading.
+   */
+  public string get_uri (string scheme) {
+    var number = new StringBuilder ();
+    unichar c;
+    for (int i = 0; this.raw_number.get_next_char (ref i, out c);) {
+      if (!c.isspace () && "-.()/".index_of_char (c) < 0)
+        number.append_unichar (c);
+    }
+    return "%s:%s".printf (scheme, GLib.Uri.escape_string (number.str, "+", false));
+  }
+
+  /**
+   * Takes out what cannot be seen in a phone number, and makes its spaces and
+   * hyphens plain ones.
+   *
+   * Numbers that are copied from a messenger or a web page can carry marks for
+   * the direction of the text around them. In front of the "+" such a mark
+   * hides it from everything that looks at the first character, and the number
+   * can't be called.
+   */
+  public static string clean_number (string number) {
+    var clean = new StringBuilder.sized (number.length);
+    unichar c;
+    for (int i = 0; number.get_next_char (ref i, out c);) {
+      switch (c.type ()) {
+        case UnicodeType.FORMAT:
+        case UnicodeType.CONTROL:
+          break;
+        case UnicodeType.SPACE_SEPARATOR:
+          clean.append_c (' ');
+          break;
+        case UnicodeType.DASH_PUNCTUATION:
+          clean.append_c ('-');
+          break;
+        default:
+          clean.append_unichar (c);
+          break;
+      }
+    }
+    return clean.str;
   }
 
   protected override int compare_internal (BinChunkChild other)

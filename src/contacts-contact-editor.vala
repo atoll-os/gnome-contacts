@@ -25,6 +25,14 @@ public class Contacts.ContactEditor : Gtk.Widget {
 
     add_css_class ("contacts-contact-editor");
 
+    // An entry keeps Escape for itself, but there it means cancel as well
+    var key_controller = new Gtk.EventControllerKey ();
+    key_controller.propagation_phase = Gtk.PropagationPhase.CAPTURE;
+    key_controller.key_pressed.connect ((keyval, keycode, state) => {
+      return keyval == Gdk.Key.Escape && activate_action_variant ("win.cancel", null);
+    });
+    add_controller (key_controller);
+
     contact.items_changed.connect (on_contact_items_changed);
     on_contact_items_changed (contact, 0, 0, contact.get_n_items ());
   }
@@ -312,6 +320,15 @@ public class Contacts.PersonaEditor : Gtk.Widget {
     chunk_child.bind_property ("raw-number", row, "text",
                                BindingFlags.SYNC_CREATE | BindingFlags.BIDIRECTIONAL);
 
+    // The entry shows what will be saved, also right after pasting
+    row.changed.connect (() => {
+      var clean = Phone.clean_number (row.text);
+      if (clean != row.text) {
+        row.text = clean;
+        row.set_position (-1);
+      }
+    });
+
     var widget = new ContactEditorProperty (row);
     widget.add_type_combo (chunk_child, TypeSet.phone);
 
@@ -347,6 +364,13 @@ public class Contacts.PersonaEditor : Gtk.Widget {
     row.title = _("Full name");
     row.set_input_purpose (Gtk.InputPurpose.NAME);
     chunk.bind_property ("full-name", row, "text", BindingFlags.SYNC_CREATE | BindingFlags.BIDIRECTIONAL);
+
+    // A new contact starts with the name
+    if (this.contact.individual == null) {
+      row.map.connect (() => {
+        Idle.add_once (() => row.grab_focus ());
+      });
+    }
 
     return new ContactEditorProperty (row);
   }
@@ -393,6 +417,7 @@ public class Contacts.PersonaEditor : Gtk.Widget {
     chunk_child.bind_property ("text", textview.buffer, "text",
                                BindingFlags.SYNC_CREATE | BindingFlags.BIDIRECTIONAL);
     textview.hexpand = true;
+    textview.add_css_class ("contacts-editor-note");
     sw.set_child (textview);
 
     header.append (sw);
@@ -619,6 +644,9 @@ public class Contacts.ContactEditorProperty : Gtk.Widget {
     var row = new TypeComboRow (combo_type);
     row.title = _("Label");
     row.set_selected_from_parameters (chunk_child.parameters);
+    // There is nothing to label yet in the empty row for a new value
+    chunk_child.bind_property ("is-empty", row, "visible",
+                               BindingFlags.SYNC_CREATE | BindingFlags.INVERT_BOOLEAN);
     add (row);
 
     row.notify["selected-item"].connect ((obj, pspec) => {

@@ -21,6 +21,12 @@ menu primary_menu_popover {
 
   section {
     item {
+      label: _("_Sync Address Books");
+      action: "win.sync";
+      hidden-when: "action-disabled";
+    }
+
+    item {
       label: _("_Import From File…");
       action: "app.import";
     }
@@ -172,7 +178,7 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
           }
 
           [top]
-          Adw.Bin {
+          Adw.Bin top_search_bin {
             styles [
               "toolbar",
             ]
@@ -202,6 +208,75 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
                 vexpand: true;
               }
             }
+
+            Adw.StatusPage empty_page {
+              icon-name: "org.gnome.Contacts-symbolic";
+              title: _("No Contacts Yet");
+              description: _("Add somebody, import a file, or connect an online account in the preferences");
+
+              child: Box {
+                orientation: vertical;
+                spacing: 12;
+                halign: center;
+
+                Button {
+                  label: _("_Add Contact");
+                  use-underline: true;
+                  action-name: "win.new-contact";
+
+                  styles [
+                    "pill",
+                    "suggested-action",
+                  ]
+                }
+
+                Button {
+                  label: _("_Import From File…");
+                  use-underline: true;
+                  action-name: "app.import";
+
+                  styles [
+                    "pill",
+                  ]
+                }
+
+                Button {
+                  label: _("_Preferences");
+                  use-underline: true;
+                  action-name: "app.show-preferences";
+
+                  styles [
+                    "pill",
+                  ]
+                }
+              };
+            }
+
+            Adw.StatusPage no_results_page {
+              icon-name: "system-search-symbolic";
+              title: _("No Results Found");
+              description: _("Try a different search");
+            }
+          }
+
+          /* In a narrow window, search and add are within reach of a thumb */
+          [bottom]
+          Box bottom_bar {
+            visible: false;
+
+            styles [
+              "toolbar",
+            ]
+
+            Adw.Bin bottom_search_bin {
+              hexpand: true;
+            }
+
+            Button bottom_add_button {
+              tooltip-text: _("Add New Contact");
+              icon-name: "list-add-symbolic";
+              action-name: "win.new-contact";
+            }
           }
 
           [bottom]
@@ -212,6 +287,7 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
             child: Box {
               styles [
                 "toolbar",
+                "contacts-actions-bar",
               ]
 
               orientation: horizontal;
@@ -245,7 +321,6 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
 
               Box {
                 halign: end;
-                hexpand: true;
                 spacing: 6;
 
                 Button delete_button {

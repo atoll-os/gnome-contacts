@@ -98,6 +98,12 @@
   padding-bottom: 6px;
 }
 
+/* The row is the background, not the view in it */
+.contacts-editor-note,
+.contacts-editor-note > text {
+  background: none;
+}
+
 .contacts-qr-code-dialog-qr-image {
   background: #fff;
   padding: 12px;
@@ -105,4 +111,29 @@
 
 .favorite-button {
   font-weight: normal;
+}
+
+/* The buttons to call and write to a contact */
+.contacts-reach-bar button {
+  padding: 6px 6px;
+  min-width: 72px;
+  min-height: 36px;
+}
+
+/* The sections of the list, and the dialog to jump to one of them */
+.contact-list header button {
+  padding: 0 6px;
+  min-height: 36px;
+}
+
+.contacts-letter-button {
+  padding: 5px;
+  min-width: 38px;
+  min-height: 38px;
+}
+
+/* Three words side by side, in the width of a phone */
+.contacts-actions-bar button {
+  padding-left: 10px;
+  padding-right: 10px;
 }

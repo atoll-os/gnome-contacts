@@ -37,6 +37,18 @@ public class Contacts.ContactPane : Adw.Bin {
   public bool on_edit_mode = false;
   private LinkSuggestionGrid? suggestion_grid = null;
 
+  private ReachBar? reach_bar = null;
+
+  /**
+   * Whether the window is as narrow as a phone's. The buttons to call and
+   * write are then at the bottom edge, where a thumb is, and not at the top.
+   */
+  public bool narrow { get; set; default = false; }
+
+  construct {
+    this.notify["narrow"].connect (place_reach_bar);
+  }
+
   public signal void contacts_linked (LinkOperation operation);
 
   public ContactPane (ContactSelectionModel selection_model, Store contacts_store) {
@@ -89,6 +101,11 @@ public class Contacts.ContactPane : Adw.Bin {
     this.contact_sheet_clamp.set_child (this.sheet);
     this.stack.set_visible_child_name ("contact-sheet-page");
 
+    if (contact.individual != null) {
+      this.reach_bar = new ReachBar (contact.individual);
+      place_reach_bar ();
+    }
+
     // Show potential link suggestions only if it's an existing contact
     if (contact.individual != null) {
       var matches = this.store.aggregator.get_potential_matches (contact.individual, MatchResult.HIGH);
@@ -105,11 +122,45 @@ public class Contacts.ContactPane : Adw.Bin {
     if (this.sheet == null)
       return;
 
-    // Remove the suggestion grid that goes along with it.
+    // Remove what goes along with it.
     remove_suggestion_grid ();
+    unparent_reach_bar ();
+    this.reach_bar = null;
 
     this.contact_sheet_clamp.set_child (null);
     this.sheet = null;
+  }
+
+  public void focus_reach_bar () {
+    if (this.reach_bar != null)
+      this.reach_bar.child_focus (Gtk.DirectionType.TAB_FORWARD);
+  }
+
+  private void unparent_reach_bar () {
+    if (this.reach_bar == null || this.reach_bar.get_parent () == null)
+      return;
+
+    unowned var box = this.reach_bar.get_parent () as Gtk.Box;
+    if (box != null && box.has_css_class ("contacts-sheet-header"))
+      box.remove (this.reach_bar);
+    else
+      ((Adw.ToolbarView) this.get_parent ()).remove (this.reach_bar);
+  }
+
+  private void place_reach_bar () {
+    if (this.reach_bar == null)
+      return;
+
+    unparent_reach_bar ();
+    if (this.narrow && !this.on_edit_mode) {
+      this.reach_bar.halign = Gtk.Align.FILL;
+      this.reach_bar.add_css_class ("toolbar");
+      ((Adw.ToolbarView) this.get_parent ()).add_bottom_bar (this.reach_bar);
+    } else {
+      this.reach_bar.halign = Gtk.Align.CENTER;
+      this.reach_bar.remove_css_class ("toolbar");
+      this.sheet.add_to_header (this.reach_bar);
+    }
   }
 
   private void create_contact_editor ()
@@ -136,6 +187,7 @@ public class Contacts.ContactPane : Adw.Bin {
 
     this.on_edit_mode = false;
     remove_contact_editor ();
+    place_reach_bar ();
 
     if (cancel) {
       if (this.contact != null) {
@@ -191,6 +243,7 @@ public class Contacts.ContactPane : Adw.Bin {
       return;
 
     this.on_edit_mode = true;
+    place_reach_bar ();
 
     create_contact_editor ();
     this.stack.set_visible_child_name ("contact-editor-page");

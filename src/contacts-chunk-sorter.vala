@@ -16,8 +16,8 @@ public class Contacts.ChunkSorter : Gtk.Sorter {
   private const string[] SORTED_PROPERTIES = {
     "avatar",
     "full-name",
-    "email-addresses",
     "phone-numbers",
+    "email-addresses",
     "im-addresses",
     "roles",
     "urls",

@@ -26,6 +26,11 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     { "show-contact-qr-code", show_contact_qr_code },
     { "unlink-contact", unlink_contact },
     { "delete-contact", delete_contact },
+    // These are for a contact in the list, the target is its id
+    { "toggle-favorite-of", toggle_favorite_of, "s" },
+    { "show-qr-code-of", show_qr_code_of, "s" },
+    { "select-contact", select_contact, "s" },
+    { "delete-contact-of", delete_contact_of, "s" },
     { "sort-on", null, "s", "'surname'", sort_on_changed },
     { "undo-operation", undo_operation_action, "s" },
     { "cancel-operation", cancel_operation_action, "s" },
@@ -41,6 +46,11 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private unowned Adw.NavigationPage list_pane_page;
   [GtkChild]
   private unowned Gtk.Widget list_pane;
+  [GtkChild]
+  private unowned Gtk.Widget empty_page;
+  [GtkChild]
+  private unowned Gtk.Widget no_results_page;
+  private bool contacts_shown = false;
   [GtkChild]
   public unowned Gtk.SearchEntry filter_entry;
   [GtkChild]
@@ -62,6 +72,14 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private unowned Gtk.Box contact_sheet_buttons;
   [GtkChild]
   private unowned Gtk.Button add_button;
+  [GtkChild]
+  private unowned Adw.Bin top_search_bin;
+  [GtkChild]
+  private unowned Gtk.Box bottom_bar;
+  [GtkChild]
+  private unowned Adw.Bin bottom_search_bin;
+  [GtkChild]
+  private unowned Gtk.Button bottom_add_button;
   [GtkChild]
   private unowned Gtk.Button cancel_button;
   [GtkChild]
@@ -87,9 +105,22 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
 
   public Contacts.OperationList operations { get; construct set; }
 
+  private Reach reach;
+  private AddressBookSync sync;
+
   construct {
     // Actions
     add_action_entries (ACTION_ENTRIES, this);
+    this.reach = new Reach (this);
+
+    this.sync = new AddressBookSync (eds_source_registry);
+    this.sync.failed.connect ((address_book) => {
+      add_toast (new Adw.Toast (_("“%s” could not be synced").printf (Markup.escape_text (address_book))));
+    });
+    var sync_action = new SimpleAction ("sync", null);
+    sync_action.activate.connect (() => this.sync.sync.begin ());
+    this.sync.bind_property ("available", sync_action, "enabled", BindingFlags.SYNC_CREATE);
+    add_action (sync_action);
 
     // Selection logic
     this.selection_model = new ContactSelectionModel (this.store.individuals);
@@ -142,6 +173,9 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private void create_list_pane () {
     var contactslist = new ContactList (this.store, this.selection_model);
     bind_property ("state", contactslist, "state", BindingFlags.BIDIRECTIONAL | BindingFlags.SYNC_CREATE);
+#if HAVE_PRIEL
+    contactslist.sync_on_pull (this.sync);
+#endif
     this.contacts_list = contactslist;
     this.contacts_list_container.set_child (contactslist);
   }
@@ -151,7 +185,13 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.contact_pane.visible = true;
     this.contact_pane.hexpand = true;
     this.contact_pane.contacts_linked.connect (contact_pane_contacts_linked_cb);
+    this.content_box.bind_property ("collapsed", this.contact_pane, "narrow", BindingFlags.SYNC_CREATE);
     this.contact_pane_toolbar.set_content (this.contact_pane);
+    // The page of a narrow window takes the focus when it has slid in
+    this.contact_pane_page.shown.connect (() => {
+      if (this.content_box.collapsed && this.state == UiState.SHOWING)
+        this.contact_pane.focus_reach_bar ();
+    });
   }
 
   /**
@@ -160,9 +200,25 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
    * only show a loading spinner.
    */
   public void show_contact_list () {
-    // FIXME: if no contact is loaded per backend, I must place a sign
-    // saying "import your contacts/add online account"
-    this.list_pane_stack.visible_child = this.list_pane;
+    if (this.contacts_shown)
+      return;
+
+    this.contacts_shown = true;
+    this.store.individuals.items_changed.connect (() => update_list_page ());
+    this.store.quiescent.connect (() => update_list_page ());
+    update_list_page ();
+  }
+
+  private void update_list_page () {
+    if (!this.contacts_shown)
+      return;
+
+    if (this.store.individuals.get_n_items () > 0)
+      this.list_pane_stack.visible_child = this.list_pane;
+    else if (this.filter_entry.text != "")
+      this.list_pane_stack.visible_child = this.no_results_page;
+    else if (this.store.aggregator.is_quiescent) // Else there may be more to come
+      this.list_pane_stack.visible_child = this.empty_page;
   }
 
   private void on_marked_contacts_changed (Gtk.SelectionModel marked,
@@ -190,9 +246,9 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
 
   private void on_ui_state_changed (Object obj, ParamSpec pspec) {
     // UI when we're not editing of selecting stuff
-    this.add_button.visible
-        = this.primary_menu_button.visible
+    this.primary_menu_button.visible
         = (this.state == UiState.NORMAL || this.state == UiState.SHOWING);
+    place_search_and_add ();
 
     // UI when showing a contact
     this.contact_sheet_buttons.visible
@@ -212,7 +268,6 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
         = this.state.editing ();
     this.right_header.show_end_title_buttons = !this.state.editing ();
     if (this.state.editing ()) {
-      this.done_button.label = (this.state == UiState.CREATING)? _("_Add") : _("_Done");
       // Cast is required because Gtk.Button.set_focus_on_click is deprecated and
       // we have to use Gtk.Widget.set_focus_on_click instead
       this.done_button.set_focus_on_click (true);
@@ -309,6 +364,41 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
 
     var selection = this.selection_model.selected.get_selection ().copy ();
     this.contact_pane.show_contact (null);
+    delete_contacts (selection);
+  }
+
+  private void toggle_favorite_of (SimpleAction action, Variant? parameter) {
+    var individual = this.store.get_individual (parameter.get_string ());
+    if (individual == null)
+      return;
+
+    individual.is_favourite = !individual.is_favourite;
+    if (individual == get_selected_individual ())
+      update_favorite_actions (individual.is_favourite);
+  }
+
+  private void show_qr_code_of (SimpleAction action, Variant? parameter) {
+    var individual = this.store.get_individual (parameter.get_string ());
+    if (individual != null)
+      new QrCodeDialog.for_contact (individual).present (this);
+  }
+
+  private void select_contact (SimpleAction action, Variant? parameter) {
+    var position = this.store.get_position (parameter.get_string ());
+    if (position == Gtk.INVALID_LIST_POSITION)
+      return;
+
+    this.state = UiState.SELECTING;
+    this.selection_model.marked.select_item (position, false);
+  }
+
+  private void delete_contact_of (SimpleAction action, Variant? parameter) {
+    var position = this.store.get_position (parameter.get_string ());
+    if (position == Gtk.INVALID_LIST_POSITION)
+      return;
+
+    var selection = new Gtk.Bitset.empty ();
+    selection.add (position);
     delete_contacts (selection);
   }
 
@@ -411,8 +501,27 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.filter_entry.delete_text (0, -1);
   }
 
+  private void place_search_and_add () {
+    var collapsed = this.content_box.collapsed;
+    var can_add = (this.state == UiState.NORMAL || this.state == UiState.SHOWING);
+
+    this.add_button.visible = can_add && !collapsed;
+    this.bottom_add_button.visible = can_add;
+    this.top_search_bin.visible = !collapsed;
+    this.bottom_bar.visible = collapsed;
+
+    unowned var bin = collapsed? this.bottom_search_bin : this.top_search_bin;
+    if (this.filter_entry.get_parent () != bin) {
+      Gtk.Widget entry = this.filter_entry;
+      ((Adw.Bin) entry.get_parent ()).child = null;
+      bin.child = entry;
+    }
+  }
+
   [GtkCallback]
   private void on_collapsed () {
+    place_search_and_add ();
+
     // If we're not showing a contact or in selection mode, we want to show the
     // sidebar on fold
     var show_content = this.state != UiState.NORMAL &&
@@ -585,6 +694,10 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     });
   }
 
+  public void add_toast (owned Adw.Toast toast) {
+    this.toast_overlay.add_toast ((owned) toast);
+  }
+
   private Adw.Toast add_toast_for_operation (Operation operation,
                                              string? action_name = null,
                                              string? action_label = null) {
@@ -694,6 +807,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private void filter_entry_changed (Gtk.Editable editable) {
     unowned var query = this.store.query_filter.query as SimpleQuery;
     query.query_string = this.filter_entry.text;
+    update_list_page ();
   }
 
   private unowned Individual? get_selected_individual () {
