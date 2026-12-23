@@ -24,6 +24,9 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | contact-list: Pull down to sync | Atoll | yes | carried |
 | Update German translation | Atoll | no | carried |
 | docs: Describe Atoll's changes | Atoll | no | stays here |
+| contact-list: Keep gestures with their contact | Atoll | yes | carried |
+| contact-list: Jump right to the letter | Atoll | no | carried |
+| docs: List the two new patches | Atoll | no | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
