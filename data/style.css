@@ -131,3 +131,9 @@
   min-width: 38px;
   min-height: 38px;
 }
+
+/* Three words side by side, in the width of a phone */
+.contacts-actions-bar button {
+  padding-left: 10px;
+  padding-right: 10px;
+}

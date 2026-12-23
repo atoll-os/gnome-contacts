@@ -68,6 +68,14 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   [GtkChild]
   private unowned Gtk.Button add_button;
   [GtkChild]
+  private unowned Adw.Bin top_search_bin;
+  [GtkChild]
+  private unowned Gtk.Box bottom_bar;
+  [GtkChild]
+  private unowned Adw.Bin bottom_search_bin;
+  [GtkChild]
+  private unowned Gtk.Button bottom_add_button;
+  [GtkChild]
   private unowned Gtk.Button cancel_button;
   [GtkChild]
   private unowned Gtk.Button done_button;
@@ -220,9 +228,9 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
 
   private void on_ui_state_changed (Object obj, ParamSpec pspec) {
     // UI when we're not editing of selecting stuff
-    this.add_button.visible
-        = this.primary_menu_button.visible
+    this.primary_menu_button.visible
         = (this.state == UiState.NORMAL || this.state == UiState.SHOWING);
+    place_search_and_add ();
 
     // UI when showing a contact
     this.contact_sheet_buttons.visible
@@ -440,8 +448,27 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.filter_entry.delete_text (0, -1);
   }
 
+  private void place_search_and_add () {
+    var collapsed = this.content_box.collapsed;
+    var can_add = (this.state == UiState.NORMAL || this.state == UiState.SHOWING);
+
+    this.add_button.visible = can_add && !collapsed;
+    this.bottom_add_button.visible = can_add;
+    this.top_search_bin.visible = !collapsed;
+    this.bottom_bar.visible = collapsed;
+
+    unowned var bin = collapsed? this.bottom_search_bin : this.top_search_bin;
+    if (this.filter_entry.get_parent () != bin) {
+      Gtk.Widget entry = this.filter_entry;
+      ((Adw.Bin) entry.get_parent ()).child = null;
+      bin.child = entry;
+    }
+  }
+
   [GtkCallback]
   private void on_collapsed () {
+    place_search_and_add ();
+
     // If we're not showing a contact or in selection mode, we want to show the
     // sidebar on fold
     var show_content = this.state != UiState.NORMAL &&

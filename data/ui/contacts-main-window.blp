@@ -172,7 +172,7 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
           }
 
           [top]
-          Adw.Bin {
+          Adw.Bin top_search_bin {
             styles [
               "toolbar",
             ]
@@ -253,6 +253,26 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
             }
           }
 
+          /* In a narrow window, search and add are within reach of a thumb */
+          [bottom]
+          Box bottom_bar {
+            visible: false;
+
+            styles [
+              "toolbar",
+            ]
+
+            Adw.Bin bottom_search_bin {
+              hexpand: true;
+            }
+
+            Button bottom_add_button {
+              tooltip-text: _("Add New Contact");
+              icon-name: "list-add-symbolic";
+              action-name: "win.new-contact";
+            }
+          }
+
           [bottom]
           Revealer actions_bar {
             reveal-child: false;
@@ -261,6 +281,7 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
             child: Box {
               styles [
                 "toolbar",
+                "contacts-actions-bar",
               ]
 
               orientation: horizontal;
@@ -294,7 +315,6 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
 
               Box {
                 halign: end;
-                hexpand: true;
                 spacing: 6;
 
                 Button delete_button {
