@@ -13,6 +13,8 @@ using Folks;
  */
 public class Contacts.ContactSheet : Gtk.Widget {
 
+  private unowned Gtk.Box header;
+
   construct {
     var box_layout = new Gtk.BoxLayout (Gtk.Orientation.VERTICAL);
     set_layout_manager (box_layout);
@@ -141,8 +143,14 @@ public class Contacts.ContactSheet : Gtk.Widget {
     return store_name;
   }
 
+  /** Adds a widget below the name */
+  public void add_to_header (Gtk.Widget widget) {
+    this.header.append (widget);
+  }
+
   private Gtk.Widget create_header (Contact contact) {
     var header = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+    this.header = header;
     header.add_css_class ("contacts-sheet-header");
 
     var image_frame = new Avatar.for_contact (PROFILE_SIZE, contact);
@@ -222,6 +230,8 @@ public class Contacts.ContactSheet : Gtk.Widget {
   private Gtk.Widget create_widget_for_phone_nrs (Chunk chunk)
       requires (chunk is PhonesChunk) {
     unowned var phones_chunk = (PhonesChunk) chunk;
+    var can_call = Reach.Kind.CALL.is_supported ();
+    var can_message = Reach.Kind.MESSAGE.is_supported ();
 
     var group = new ContactSheetGroup (chunk);
 
@@ -234,10 +244,27 @@ public class Contacts.ContactSheet : Gtk.Widget {
                                      phone.raw_number,
                                      phone.get_phone_type ().display_name);
       row.set_title_direction (Gtk.TextDirection.LTR);
+
+      if (phone.has_voice) {
+        if (can_message)
+          add_uri_button (row, Reach.Kind.MESSAGE, phone.get_uri ("sms"),
+                          _("Send a message to %s").printf (phone.raw_number));
+        if (can_call)
+          add_uri_button (row, Reach.Kind.CALL, phone.get_uri ("tel"),
+                          _("Call %s").printf (phone.raw_number));
+      }
+
       group.add (row);
     }
 
     return group;
+  }
+
+  private void add_uri_button (ContactSheetRow row, Reach.Kind kind, string uri, string tooltip) {
+    var button = row.add_button (kind.get_icon_name ());
+    button.tooltip_text = tooltip;
+    button.action_target = new Variant.string (uri);
+    button.action_name = "win.open-uri";
   }
 
   private Gtk.Widget? create_widget_for_im_addresses (Chunk chunk)

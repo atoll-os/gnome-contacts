@@ -284,6 +284,18 @@ public class Contacts.Store : GLib.Object {
   }
 
   /**
+   * Returns the individual with the given id, if it is in the list.
+   */
+  public Individual? get_individual (string id) {
+    for (uint i = 0; i < this.base_model.get_n_items (); i++) {
+      var individual = (Individual) this.base_model.get_item (i);
+      if (individual.id == id)
+        return individual;
+    }
+    return null;
+  }
+
+  /**
    * Sets the primary address book. This will be used as the primary candidate
    * to store new contacts, and will prioritize personas coming from this store
    * when showing them.

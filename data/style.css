@@ -106,3 +106,10 @@
 .favorite-button {
   font-weight: normal;
 }
+
+/* The buttons to call and write to a contact */
+.contacts-reach-bar button {
+  padding: 6px 6px;
+  min-width: 72px;
+  min-height: 36px;
+}

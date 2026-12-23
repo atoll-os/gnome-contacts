@@ -75,6 +75,36 @@ public class Contacts.Phone : BinChunkChild {
     this.parameters = phone_field.parameters;
   }
 
+  /** Whether somebody can answer at this number, unlike at a fax or a pager */
+  public bool has_voice {
+    get {
+      foreach (var type in this.parameters["type"]) {
+        switch (type.up ()) {
+          case "FAX":
+          case "PAGER":
+          case "X-EVOLUTION-TELEX":
+          case "X-EVOLUTION-TTYTDD":
+            return false;
+        }
+      }
+      return true;
+    }
+  }
+
+  /**
+   * Returns the URI that calls ("tel") or writes to ("sms") this number,
+   * without the spaces and signs that are only there for reading.
+   */
+  public string get_uri (string scheme) {
+    var number = new StringBuilder ();
+    unichar c;
+    for (int i = 0; this.raw_number.get_next_char (ref i, out c);) {
+      if (!c.isspace () && "-.()/".index_of_char (c) < 0)
+        number.append_unichar (c);
+    }
+    return "%s:%s".printf (scheme, GLib.Uri.escape_string (number.str, "+", false));
+  }
+
   /**
    * Takes out what cannot be seen in a phone number, and makes its spaces and
    * hyphens plain ones.

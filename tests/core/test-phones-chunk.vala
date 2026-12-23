@@ -10,6 +10,8 @@ void main (string[] args) {
   Test.add_func ("/core/phones-chunk/get-is-empty", test_is_empty);
   Test.add_func ("/core/phones-chunk/serialize-basic", test_serialize_basic);
   Test.add_func ("/core/phones-chunk/invisible-characters", test_invisible_characters);
+  Test.add_func ("/core/phones-chunk/uri", test_uri);
+  Test.add_func ("/core/phones-chunk/has-voice", test_has_voice);
   Test.run ();
 }
 
@@ -88,4 +90,24 @@ private void test_invisible_characters () {
   var stored = new Folks.PhoneFieldDetails ("\u202a+49 123\u202c", null);
   phone = new Contacts.Phone.from_field_details (stored);
   assert_cmpstr (phone.raw_number, CompareOperator.EQ, "+49 123");
+}
+
+private void test_uri () {
+  var phone = new Contacts.Phone ();
+  phone.raw_number = "\u202a+49 (30) 123-456/7\u202c";
+  assert_cmpstr (phone.get_uri ("tel"), CompareOperator.EQ, "tel:+49301234567");
+  assert_cmpstr (phone.get_uri ("sms"), CompareOperator.EQ, "sms:+49301234567");
+  // A service code is one number, not a number and a fragment
+  phone.raw_number = "*100#";
+  assert_cmpstr (phone.get_uri ("tel"), CompareOperator.EQ, "tel:%2A100%23");
+}
+
+private void test_has_voice () {
+  var parameters = new Gee.HashMultiMap<string, string> ();
+  parameters["type"] = "WORK";
+  var phone = new Contacts.Phone.from_field_details (new Folks.PhoneFieldDetails ("123", parameters));
+  assert_true (phone.has_voice);
+  parameters["type"] = "fax";
+  phone = new Contacts.Phone.from_field_details (new Folks.PhoneFieldDetails ("123", parameters));
+  assert_false (phone.has_voice);
 }

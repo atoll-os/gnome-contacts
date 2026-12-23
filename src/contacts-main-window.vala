@@ -87,9 +87,12 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
 
   public Contacts.OperationList operations { get; construct set; }
 
+  private Reach reach;
+
   construct {
     // Actions
     add_action_entries (ACTION_ENTRIES, this);
+    this.reach = new Reach (this);
 
     // Selection logic
     this.selection_model = new ContactSelectionModel (this.store.individuals);
@@ -151,6 +154,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.contact_pane.visible = true;
     this.contact_pane.hexpand = true;
     this.contact_pane.contacts_linked.connect (contact_pane_contacts_linked_cb);
+    this.content_box.bind_property ("collapsed", this.contact_pane, "narrow", BindingFlags.SYNC_CREATE);
     this.contact_pane_toolbar.set_content (this.contact_pane);
   }
 
@@ -583,6 +587,10 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
         warning ("Error linking individuals: %s", e.message);
       }
     });
+  }
+
+  public void add_toast (owned Adw.Toast toast) {
+    this.toast_overlay.add_toast ((owned) toast);
   }
 
   private Adw.Toast add_toast_for_operation (Operation operation,
