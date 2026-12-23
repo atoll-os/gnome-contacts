@@ -36,6 +36,7 @@ src/contacts-operation.vala
 src/contacts-preferences-window.vala
 src/contacts-qr-code-dialog.vala
 src/contacts-reach.vala
+src/contacts-row-touch.vala
 src/contacts-settings.vala
 src/contacts-setup-window.vala
 src/contacts-type-combo.vala

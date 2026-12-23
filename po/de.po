@@ -1050,7 +1050,7 @@ msgctxt "shortcut window"
 msgid "Sync address books"
 msgstr "Adressbücher abgleichen"
 
-#: src/contacts-contact-list.vala:234
+#: src/contacts-row-touch.vala:102
 msgid "Select"
 msgstr "Auswählen"
 

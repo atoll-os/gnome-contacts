@@ -122,6 +122,8 @@ contacts_c_sources = files(
 contacts_ui_deps = [ libcontacts_dep ]
 contacts_ui_vala_args = contacts_vala_args
 if priel_dep.found()
+  contacts_vala_sources += files('contacts-row-touch.vala')
+
   # Priel comes with a GIR file, but without bindings for Vala
   priel_gir = priel_dep.get_variable('prefix') / 'share' / 'gir-1.0' / 'Priel-0.gir'
   priel_vapi = gnome.generate_vapi('priel-0',

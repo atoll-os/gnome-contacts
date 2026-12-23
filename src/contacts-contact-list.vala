@@ -96,7 +96,10 @@ public class Contacts.ContactList : Adw.Bin {
     // Create the row widget
     var row = new ContactListRow ();
 #if HAVE_PRIEL
-    item.child = create_touch_row (row);
+    var touch = new RowTouch (row);
+    item.child = touch.widget;
+    item.set_data<RowTouch> ("touch", touch);
+    row.reach_changed.connect (touch.update);
 #else
     item.child = row;
 #endif
@@ -106,7 +109,7 @@ public class Contacts.ContactList : Adw.Bin {
     var state_notify_handler = this.notify["state"].connect ((obj, pspec) => {
       row.selection_mode = (this.state == UiState.SELECTING);
 #if HAVE_PRIEL
-      update_touch (row);
+      update_touch (item);
 #endif
     });
     item.set_data<ulong> ("state-notify-handler", state_notify_handler);
@@ -152,15 +155,27 @@ public class Contacts.ContactList : Adw.Bin {
 
     row.individual = individual;
 #if HAVE_PRIEL
-    update_touch (row);
+    update_touch (item);
 #endif
   }
+
+#if HAVE_PRIEL
+  // In the selection mode a row can only be selected
+  private void update_touch (Gtk.ListItem item) {
+    unowned var touch = item.get_data<RowTouch> ("touch");
+    unowned var row = get_row (item);
+    touch.set_individual (row.selection_mode? null : row.individual);
+  }
+#endif
 
   private void on_unbind_item (Object object) {
     unowned var item = (Gtk.ListItem) object;
     unowned var row = get_row (item);
 
     row.individual = null;
+#if HAVE_PRIEL
+    update_touch (item);
+#endif
   }
 
   private unowned ContactListRow get_row (Gtk.ListItem item) {
@@ -171,90 +186,6 @@ public class Contacts.ContactList : Adw.Bin {
     return (ContactListRow) item.child;
 #endif
   }
-
-#if HAVE_PRIEL
-  // A swipe calls or writes, a long press or a right click opens a menu with
-  // that and more. In the selection mode a row can only be selected.
-  private Gtk.Widget create_touch_row (ContactListRow row) {
-    var swipe_bin = new Priel.SwipeBin ();
-    swipe_bin.child = row;
-
-    var context_bin = new Priel.ContextBin ();
-    context_bin.child = swipe_bin;
-    // Right before it opens, as a favorite may have changed since
-    context_bin.setup_menu.connect (() => {
-      context_bin.menu_model = create_menu (get_touched (row));
-    });
-    row.reach_changed.connect (update_touch);
-    return context_bin;
-  }
-
-  private void update_touch (ContactListRow row) {
-    unowned var individual = get_touched (row);
-
-    unowned var context_bin = (Priel.ContextBin) row.get_ancestor (typeof (Priel.ContextBin));
-    // Without a menu, the bin has no gesture and says no "has popup"
-    context_bin.menu_model = create_menu (individual);
-
-    unowned var swipe_bin = (Priel.SwipeBin) row.get_ancestor (typeof (Priel.SwipeBin));
-    swipe_bin.start_action = create_swipe_action (individual, Reach.Kind.CALL, Priel.SwipeRole.SUCCESS);
-    swipe_bin.end_action = create_swipe_action (individual, Reach.Kind.MESSAGE, Priel.SwipeRole.ACCENT);
-  }
-
-  private unowned Individual? get_touched (ContactListRow row) {
-    return row.selection_mode? null : row.individual;
-  }
-
-  public static Priel.SwipeAction? create_swipe_action (Individual? individual,
-                                                        Reach.Kind kind,
-                                                        Priel.SwipeRole role) {
-    if (!kind.is_supported () || !kind.is_possible (individual))
-      return null;
-
-    var action = new Priel.SwipeAction ();
-    action.title = kind.get_label ();
-    action.icon_name = kind.get_icon_name ();
-    action.role = role;
-    action.action_name = kind.get_action_name ();
-    action.action_target = new Variant.string (individual.id);
-    return action;
-  }
-
-  public static Menu? create_menu (Individual? individual) {
-    if (individual == null)
-      return null;
-
-    var menu = new Menu ();
-    var id = new Variant.string (individual.id);
-
-    var reach_section = new Menu ();
-    foreach (var kind in new Reach.Kind[] { Reach.Kind.CALL, Reach.Kind.MESSAGE, Reach.Kind.EMAIL }) {
-      if (kind.is_supported () && kind.is_possible (individual))
-        append_item (reach_section, kind.get_label (), kind.get_action_name (), id);
-    }
-    menu.append_section (null, reach_section);
-
-    var section = new Menu ();
-    append_item (section,
-                 individual.is_favourite? _("Unmark as Favorite") : _("Mark as Favorite"),
-                 "win.toggle-favorite-of", id);
-    append_item (section, _("Share as QR Code"), "win.show-qr-code-of", id);
-    append_item (section, _("Select"), "win.select-contact", id);
-    menu.append_section (null, section);
-
-    var delete_section = new Menu ();
-    append_item (delete_section, _("Delete Contact"), "win.delete-contact-of", id);
-    menu.append_section (null, delete_section);
-
-    return menu;
-  }
-
-  private static void append_item (Menu menu, string label, string action_name, Variant target) {
-    var item = new MenuItem (label, null);
-    item.set_action_and_target_value (action_name, target);
-    menu.append_item (item);
-  }
-#endif
 
   private void on_create_header (Object object) {
     unowned var header = (Gtk.ListHeader) object;
