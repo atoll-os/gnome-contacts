@@ -333,9 +333,13 @@ public class Contacts.App : Adw.Application {
     if (!this.operations.has_pending_operations ()) {
       debug ("No more operations pending. Quitting immediately");
       base.quit ();
+      return;
     }
 
     debug ("Some operations still pending, delaying shutdown");
+
+    // The window is about to go, and the app would go with it
+    hold ();
 
     // We still have operations pending but the user requested to quit, so
     // give it still a limited amount of time to still get them done
