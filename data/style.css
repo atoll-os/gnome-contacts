@@ -137,3 +137,8 @@
   padding-left: 10px;
   padding-right: 10px;
 }
+
+/* Above the search and the buttons at the bottom of a narrow window */
+toastoverlay.narrow > toast {
+  margin-bottom: 64px;
+}

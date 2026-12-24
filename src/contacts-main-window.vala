@@ -530,6 +530,11 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   [GtkCallback]
   private void on_collapsed () {
     place_search_and_add ();
+    // A toast has its place above the bottom bar then
+    if (this.content_box.collapsed)
+      this.toast_overlay.add_css_class ("narrow");
+    else
+      this.toast_overlay.remove_css_class ("narrow");
 
     // If we're not showing a contact or in selection mode, we want to show the
     // sidebar on fold
@@ -679,7 +684,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
         this.store.manual_filter.remove_individual (individual);
     });
 
-    var toast = add_toast_for_operation (op, "win.cancel-operation", _("_Cancel"));
+    var toast = add_toast_for_operation (op, "win.cancel-operation", _("_Undo"));
     this.operations.execute_with_timeout.begin (op, toast.timeout, cancellable, (obj, res) => {
       try {
         this.operations.execute_with_timeout.end (res);
