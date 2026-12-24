@@ -40,11 +40,15 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | main-window: Save or add a contact | Atoll | no | carried |
 | Update German translation (second time) | Atoll | no | carried |
 | docs: Atoll's common patterns | Atoll | no | stays here |
+| main-window: One toast for all deletions | Atoll | no | carried |
+| app: Stay until everything is deleted | Atoll | no | carried |
+| Update German translation (third time) | Atoll | no | carried |
+| docs: How contacts are deleted | Atoll | no | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
 
 `meson test` covers the labels (`test-type-set`), the numbers (`test-phones-chunk`), the sections
 (`basic-test`) and, with Priel, what a swipe and the menu of a row offer, that no swipe calls,
-that both stay with the contact that was touched, and that the title at the top belongs to the
-contacts under it (`touch-test`, partly only with a display).
+that both stay with the contact that was touched, that "Undo" works as long as it can be seen, and
+that the title at the top belongs to the contacts under it (`touch-test`, partly only with a display).

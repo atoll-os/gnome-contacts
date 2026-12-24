@@ -37,6 +37,11 @@ Also: the page opens with the name selected, and the list opens with its first h
 Call and Message show only when an app opens `tel:` and `sms:`. The sync is offered only while an address
 book is enabled that can sync; the server is asked, and what it sends arrives as it always does.
 
+**Deleting**: a deleted contact is hidden at once, and really deleted only when the toast with "Undo" is off the screen.
+Contacts that are deleted while the toast shows share it: it counts them, starts its time again, and "Undo" brings all of
+them back. Closing the window ends the wait: what is still waiting is deleted before the app ends, what was brought back
+stays. If the app is killed while the toast shows, the contacts are still there.
+
 Without Priel (`-Dpriel=disabled`) the list has no swipe, no pull and no staying header, and a long press or right
 click starts a selection as in 51.0. Everything else is there.
 
