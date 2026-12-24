@@ -68,6 +68,36 @@ public class Contacts.Contact : GLib.Object, GLib.ListModel {
     create_chunk ("full-name", null);
   }
 
+  /**
+   * Creates a new contact from what another app knows about it: pairs of a
+   * name of a property and a value. Only phone numbers are known here, the
+   * rest is left out.
+   */
+  public Contact.with_details (Variant details)
+      requires (details.is_of_type (new VariantType ("a(ss)"))) {
+    this.empty ();
+
+    foreach (var detail in details) {
+      string property_name, value;
+      detail.get ("(ss)", out property_name, out value);
+      if (property_name != "phone-numbers")
+        continue;
+
+      unowned var chunk = get_most_relevant_chunk (property_name, true);
+      if (chunk == null)
+        chunk = create_chunk (property_name, null);
+      // There always is an empty one, and it gets a successor when it is filled
+      unowned var phones = (PhonesChunk) chunk;
+      for (uint i = 0; i < phones.get_n_items (); i++) {
+        var phone = (Phone) phones.get_item (i);
+        if (phone.is_empty) {
+          phone.raw_number = value;
+          break;
+        }
+      }
+    }
+  }
+
   private void on_individual_personas_changed (Individual individual,
                                                Gee.Set<Persona> added,
                                                Gee.Set<Persona> removed) {

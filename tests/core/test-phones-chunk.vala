@@ -12,6 +12,7 @@ void main (string[] args) {
   Test.add_func ("/core/phones-chunk/invisible-characters", test_invisible_characters);
   Test.add_func ("/core/phones-chunk/uri", test_uri);
   Test.add_func ("/core/phones-chunk/has-voice", test_has_voice);
+  Test.add_func ("/core/phones-chunk/contact-with-details", test_contact_with_details);
   Test.run ();
 }
 
@@ -110,4 +111,33 @@ private void test_has_voice () {
   parameters["type"] = "fax";
   phone = new Contacts.Phone.from_field_details (new Folks.PhoneFieldDetails ("123", parameters));
   assert_false (phone.has_voice);
+}
+
+// What Calls sends to save a number that nobody has yet
+private void test_contact_with_details () {
+  Variant details;
+  try {
+    details = Variant.parse (new VariantType ("a(ss)"),
+      "[('phone-numbers', '\u2066+491555001\u2069'), ('unknown', 'x'), ('phone-numbers', '+491555002')]");
+  } catch (Error e) {
+    error (e.message);
+  }
+
+  var contact = new Contacts.Contact.with_details (details);
+  unowned var chunk = contact.get_most_relevant_chunk ("phone-numbers");
+  assert_nonnull (chunk);
+  assert_nonnull (contact.get_most_relevant_chunk ("full-name", true));
+  assert_null (contact.get_most_relevant_chunk ("unknown", true));
+
+  string[] numbers = {};
+  var phones = (Contacts.PhonesChunk) chunk;
+  for (uint i = 0; i < phones.get_n_items (); i++) {
+    var phone = (Contacts.Phone) phones.get_item (i);
+    if (!phone.is_empty)
+      numbers += phone.raw_number;
+  }
+  assert_cmpstr (string.joinv (" ", numbers), CompareOperator.EQ, "+491555001 +491555002");
+
+  // It is not saved yet
+  assert_true (chunk.dirty);
 }

@@ -249,8 +249,8 @@ public class Contacts.ContactPane : Adw.Bin {
     this.stack.set_visible_child_name ("contact-editor-page");
   }
 
-  public void new_contact () {
-    this.contact = new Contact.empty ();
+  public void new_contact (Contact contact) {
+    this.contact = contact;
     if (this.on_edit_mode)
       return;
 

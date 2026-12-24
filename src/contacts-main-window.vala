@@ -483,6 +483,11 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   }
 
   public void new_contact (GLib.SimpleAction action, GLib.Variant? parameter) {
+    create_contact (new Contact.empty ());
+  }
+
+  /** Opens the editor for @contact, which is not saved yet */
+  public void create_contact (Contact contact) {
     if (this.state == UiState.UPDATING || this.state == UiState.CREATING)
       return;
 
@@ -492,7 +497,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.contact_pane_page.title = _("New Contact");
     this.right_header.show_title = true;
 
-    this.contact_pane.new_contact ();
+    this.contact_pane.new_contact (contact);
     this.content_box.show_content = true;
   }
 
