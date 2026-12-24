@@ -595,8 +595,8 @@ msgstr "Auf der Karte zeigen"
 #, c-format
 msgid "Deleting %d contact"
 msgid_plural "Deleting %d contacts"
-msgstr[0] "%d Kontakt wird gelöscht"
-msgstr[1] "%d Kontakte werden gelöscht"
+msgstr[0] "Kontakt gelöscht"
+msgstr[1] "%d gelöscht"
 
 #. Special-case the local address book
 #: src/contacts-esd-setup.vala:140 src/contacts-utils.vala:108
@@ -1282,7 +1282,7 @@ msgstr "Dafür konnte keine Anwendung geöffnet werden"
 #~ msgid "%d contact deleted"
 #~ msgid_plural "%d contacts deleted"
 #~ msgstr[0] "%d Kontakt gelöscht"
-#~ msgstr[1] "%d Kontakte gelöscht"
+#~ msgstr[1] "%d gelöscht"
 
 #~ msgid "%s linked to %s"
 #~ msgstr "%s verknüpft mit %s"
