@@ -28,6 +28,8 @@ if priel_dep.found()
     ),
     depends: compiled,
     suite: 'src',
+    # Toasts stay for 5 seconds
+    timeout: 90,
     env: {
       'XDG_DATA_HOME': meson.current_build_dir() / 'touch-test-data',
       'XDG_CONFIG_HOME': meson.current_build_dir() / 'touch-test-data',

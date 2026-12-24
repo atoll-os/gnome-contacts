@@ -35,6 +35,10 @@ void main (string[] args) {
     Test.add_func ("/touch/menu-keeps-contact", Contacts.TouchTests.menu_keeps_contact);
     Test.add_func ("/touch/menu-is-a-sheet", Contacts.TouchTests.menu_is_a_sheet);
     Test.add_func ("/touch/letter-at-the-top", Contacts.TouchTests.letter_at_the_top);
+    Test.add_func ("/touch/undo-two-deletions", Contacts.TouchTests.undo_two_deletions);
+    Test.add_func ("/touch/undo-at-the-last-moment", Contacts.TouchTests.undo_at_the_last_moment);
+    Test.add_func ("/touch/flush-deletes", Contacts.TouchTests.flush_deletes);
+    Test.add_func ("/touch/deleted-when-toast-is-gone", Contacts.TouchTests.deleted_when_toast_is_gone);
   } else {
     Test.message ("No display, the tests with widgets are left out");
   }
@@ -85,10 +89,12 @@ namespace Contacts.TouchTests {
     }
 
     public override async void remove_persona (Persona persona) throws PersonaStoreError {
+      n_removed++;
     }
   }
 
   private uint n_personas = 0;
+  private uint n_removed = 0;
 
   private class FakePersona : Persona, PhoneDetails, NameDetails {
     private Gee.Set<PhoneFieldDetails> _phone_numbers = new Gee.HashSet<PhoneFieldDetails> ();
@@ -441,6 +447,134 @@ namespace Contacts.TouchTests {
       }
     }
     assert_cmpuint (n_compared, CompareOperator.GT, 10);
+
+    window.destroy ();
+  }
+
+  private App? app = null;
+
+  private MainWindow create_main_window (OperationList operations, out Contacts.Store contacts) {
+    if (app == null) {
+      app = new App ();
+      app.flags |= ApplicationFlags.NON_UNIQUE;
+      try {
+        app.register ();
+      } catch (Error e) {
+        error ("Couldn't register: %s", e.message);
+      }
+    }
+    var settings = new Contacts.Settings (app);
+    contacts = new Contacts.Store (settings, new SimpleQuery ("", {}));
+    var window = new MainWindow (settings, operations, app, contacts);
+    window.set_default_size (360, 700);
+    foreach (unowned var name in new string[] { "Ada Test", "Bert Test", "Cleo Test" })
+      add_contact (contacts, name);
+    window.show_contact_list ();
+    window.present ();
+    wait (500);
+    assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 3);
+    return window;
+  }
+
+  private void delete_first (MainWindow window, Contacts.Store contacts) {
+    var individual = (Individual) contacts.individuals.get_item (0);
+    window.activate_action ("delete-contact-of", new Variant.string (individual.id));
+  }
+
+  // The button of the toast that can be seen
+  private Gtk.Button? find_undo (Gtk.Widget widget) {
+    for (unowned var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+      var button = child as Gtk.Button;
+      if (button != null && button.get_mapped () && button.label == "_Undo")
+        return button;
+      button = find_undo (child);
+      if (button != null)
+        return button;
+    }
+    return null;
+  }
+
+  // Two contacts swiped away one after the other: as long as there is a way
+  // back, it has to be on the screen, and it has to work
+  private void undo_two_deletions () {
+    Contacts.Store contacts;
+    var window = create_main_window (new OperationList (), out contacts);
+    n_removed = 0;
+
+    delete_first (window, contacts);
+    wait (1500);
+    delete_first (window, contacts);
+    assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 1);
+
+    // The first toast would be gone by now, the time of the second one not
+    wait (4500);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 0);
+    var undo = find_undo (window);
+    assert_nonnull (undo);
+    undo.clicked ();
+    wait (6000);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 0);
+    assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 3);
+
+    window.destroy ();
+  }
+
+  // The button of a toast that is going away still works
+  private void undo_at_the_last_moment () {
+    Contacts.Store contacts;
+    var window = create_main_window (new OperationList (), out contacts);
+    n_removed = 0;
+
+    delete_first (window, contacts);
+    wait (500);
+    var undo = find_undo (window);
+    assert_nonnull (undo);
+    find_child<Adw.ToastOverlay> (window).dismiss_all ();
+    undo.clicked ();
+    wait (1500);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 0);
+    assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 3);
+
+    window.destroy ();
+  }
+
+  // Leaving the app is no reason to forget what was deleted, and what was
+  // brought back stays
+  private void flush_deletes () {
+    Contacts.Store contacts;
+    var operations = new OperationList ();
+    var window = create_main_window (operations, out contacts);
+    n_removed = 0;
+
+    delete_first (window, contacts);
+    wait (500);
+    find_undo (window).clicked ();
+    wait (500);
+    delete_first (window, contacts);
+    wait (500);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 0);
+    operations.flush.begin ();
+    window.destroy ();
+    wait (1500);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 1);
+    assert_false (operations.has_pending_operations ());
+  }
+
+  // Nothing is deleted before its toast is gone, and all of it is after
+  private void deleted_when_toast_is_gone () {
+    Contacts.Store contacts;
+    var window = create_main_window (new OperationList (), out contacts);
+    n_removed = 0;
+
+    delete_first (window, contacts);
+    wait (1000);
+    delete_first (window, contacts);
+    for (int i = 0; i < 100 && (n_removed == 0 || find_undo (window) != null); i++) {
+      wait (100);
+      assert_true (n_removed == 0 || find_undo (window) == null);
+    }
+    wait (300);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 2);
 
     window.destroy ();
   }
