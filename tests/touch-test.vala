@@ -9,6 +9,8 @@ using Folks;
 
 void main (string[] args) {
   Test.init (ref args);
+  Log.set_writer_func (Contacts.TouchTests.write_log);
+
 
   // The apps that open the URIs, in the XDG_DATA_HOME of this test
   try {
@@ -23,13 +25,20 @@ void main (string[] args) {
   Test.add_func ("/touch/without-number", Contacts.TouchTests.without_number);
   Test.add_func ("/touch/no-contact", Contacts.TouchTests.no_contact);
   Test.add_func ("/touch/no-app", Contacts.TouchTests.no_app);
+  Test.add_func ("/touch/swipe-deletes", Contacts.TouchTests.swipe_deletes);
+  Test.add_func ("/touch/sheet-without-shortcuts", Contacts.TouchTests.sheet_without_shortcuts);
   Test.add_func ("/touch/nothing-selected", Contacts.TouchTests.nothing_selected);
   if (Gtk.init_check ()) {
     Adw.init ();
     Test.add_func ("/touch/swipe-never-calls", Contacts.TouchTests.swipe_never_calls);
     Test.add_func ("/touch/swipe-keeps-contact", Contacts.TouchTests.swipe_keeps_contact);
     Test.add_func ("/touch/menu-keeps-contact", Contacts.TouchTests.menu_keeps_contact);
+    Test.add_func ("/touch/menu-is-a-sheet", Contacts.TouchTests.menu_is_a_sheet);
     Test.add_func ("/touch/letter-at-the-top", Contacts.TouchTests.letter_at_the_top);
+    Test.add_func ("/touch/undo-two-deletions", Contacts.TouchTests.undo_two_deletions);
+    Test.add_func ("/touch/undo-at-the-last-moment", Contacts.TouchTests.undo_at_the_last_moment);
+    Test.add_func ("/touch/flush-deletes", Contacts.TouchTests.flush_deletes);
+    Test.add_func ("/touch/deleted-when-toast-is-gone", Contacts.TouchTests.deleted_when_toast_is_gone);
   } else {
     Test.message ("No display, the tests with widgets are left out");
   }
@@ -39,6 +48,17 @@ void main (string[] args) {
 namespace Contacts.TouchTests {
 
   private const string[] NO_PROPERTIES = {};
+
+  // Under Xvfb GDK sometimes warns about its own frame clock, which is no
+  // failure of ours. Test.log_set_fatal_handler () comes too late for that.
+  private LogWriterOutput write_log (LogLevelFlags level, LogField[] fields) {
+    foreach (unowned var field in fields) {
+      if (field.key == "MESSAGE" &&
+          ((string) field.value).has_prefix ("gdk_frame_timings_submitted()"))
+        return LogWriterOutput.HANDLED;
+    }
+    return Log.writer_default (level, fields);
+  }
 
   // An individual wants to know how much its personas' store is trusted
   private class FakePersonaStore : PersonaStore {
@@ -69,10 +89,12 @@ namespace Contacts.TouchTests {
     }
 
     public override async void remove_persona (Persona persona) throws PersonaStoreError {
+      n_removed++;
     }
   }
 
   private uint n_personas = 0;
+  private uint n_removed = 0;
 
   private class FakePersona : Persona, PhoneDetails, NameDetails {
     private Gee.Set<PhoneFieldDetails> _phone_numbers = new Gee.HashSet<PhoneFieldDetails> ();
@@ -163,6 +185,55 @@ namespace Contacts.TouchTests {
     assert_true (changed);
   }
 
+  // Also without a number. The row's own click would take a swipe to a side
+  // without an action for a tap (atoll-os/priel#49).
+  private void swipe_deletes () {
+    var individual = create_individual (null);
+
+    var action = RowTouch.create_delete_action (individual);
+    assert_nonnull (action);
+    assert_true (action.role == Priel.SwipeRole.DESTRUCTIVE);
+    assert_true (action.requires_distance);
+    assert_cmpstr (action.action_name, CompareOperator.EQ, "win.delete-contact-of");
+    assert_cmpstr (action.action_target.get_string (), CompareOperator.EQ, individual.id);
+
+    assert_null (RowTouch.create_delete_action (null));
+
+    var touch = new RowTouch (new Gtk.Label ("Row"));
+    touch.set_individual (individual);
+    assert_nonnull (((Priel.SwipeBin) touch.widget.child).end_action);
+    touch.set_individual (null);
+    assert_null (((Priel.SwipeBin) touch.widget.child).end_action);
+  }
+
+  private MenuModel create_main_menu () {
+    var section = new Menu ();
+    section.append ("Preferences", "app.show-preferences");
+    section.append ("Keyboard Shortcuts", "app.shortcuts");
+    section.append ("Help", "app.help");
+    var menu = new Menu ();
+    menu.append_section ("Title", section);
+    return menu;
+  }
+
+  private void sheet_without_shortcuts () {
+    var copy = MenuSheet.copy_model (create_main_menu ());
+    assert_cmpint (copy.get_n_items (), CompareOperator.EQ, 1);
+
+    string? title = null;
+    copy.get_item_attribute (0, Menu.ATTRIBUTE_LABEL, "s", out title);
+    assert_cmpstr (title, CompareOperator.EQ, "Title");
+
+    var actions = new StringBuilder ();
+    var section = copy.get_item_link (0, Menu.LINK_SECTION);
+    for (int i = 0; i < section.get_n_items (); i++) {
+      string action;
+      assert_true (section.get_item_attribute (i, Menu.ATTRIBUTE_ACTION, "s", out action));
+      actions.append (action).append (" ");
+    }
+    assert_cmpstr (actions.str, CompareOperator.EQ, "app.show-preferences app.help ");
+  }
+
   // As in the selection mode
   private void no_contact () {
     assert_null (RowTouch.create_swipe_action (null));
@@ -201,7 +272,7 @@ namespace Contacts.TouchTests {
     assert_nonnull (swipe_bin.start_action);
     foreach (var action in new Priel.SwipeAction?[] { swipe_bin.start_action, swipe_bin.end_action }) {
       if (action != null)
-        assert_cmpstr (action.action_name, CompareOperator.EQ, "win.message-contact");
+        assert_true (action.action_name in new string[] { "win.message-contact", "win.delete-contact-of" });
     }
   }
 
@@ -256,6 +327,45 @@ namespace Contacts.TouchTests {
 
     touch.set_individual (create_individual ("+49 30 23125 002"));
     assert_false (popover.get_mapped ());
+
+    window.destroy ();
+  }
+
+  // One and the same button: a sheet in a narrow window, a popover in a wide one
+  private void menu_is_a_sheet () {
+    var button = new Gtk.MenuButton ();
+    button.menu_model = create_main_menu ();
+    var view = new Adw.NavigationSplitView ();
+    view.sidebar = new Adw.NavigationPage (button, "List");
+    view.content = new Adw.NavigationPage (new Gtk.Label ("Content"), "Content");
+    MenuSheet.use_when_collapsed (button, "Main Menu", view);
+    var window = new Adw.Window ();
+    window.set_default_size (700, 500);
+    window.content = view;
+    window.present ();
+    while (!button.get_mapped ())
+      MainContext.default ().iteration (true);
+
+    foreach (var collapsed in new bool[] { false, true, false }) {
+      view.collapsed = collapsed;
+      button.popup ();
+      wait (400);
+      var sheet = window.visible_dialog;
+      if (collapsed) {
+        assert_true (sheet is Priel.MenuSheet);
+        assert_cmpstr (sheet.title, CompareOperator.EQ, "Main Menu");
+        assert_null (button.popover);
+        assert_true (sheet.close ());
+        wait (400);
+      } else {
+        assert_null (sheet);
+        assert_nonnull (button.popover);
+        assert_true (button.popover.get_mapped ());
+        button.popdown ();
+        wait (200);
+      }
+      assert_false (button.active);
+    }
 
     window.destroy ();
   }
@@ -337,6 +447,136 @@ namespace Contacts.TouchTests {
       }
     }
     assert_cmpuint (n_compared, CompareOperator.GT, 10);
+
+    window.destroy ();
+  }
+
+  private App? app = null;
+
+  private MainWindow create_main_window (OperationList operations, out Contacts.Store contacts) {
+    if (app == null) {
+      app = new App ();
+      app.flags |= ApplicationFlags.NON_UNIQUE;
+      try {
+        app.register ();
+      } catch (Error e) {
+        error ("Couldn't register: %s", e.message);
+      }
+    }
+    var settings = new Contacts.Settings (app);
+    contacts = new Contacts.Store (settings, new SimpleQuery ("", {}));
+    var window = new MainWindow (settings, operations, app, contacts);
+    window.set_default_size (360, 700);
+    foreach (unowned var name in new string[] { "Ada Test", "Bert Test", "Cleo Test" })
+      add_contact (contacts, name);
+    window.show_contact_list ();
+    window.present ();
+    wait (500);
+    assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 3);
+    return window;
+  }
+
+  private void delete_first (MainWindow window, Contacts.Store contacts) {
+    var individual = (Individual) contacts.individuals.get_item (0);
+    window.activate_action ("delete-contact-of", new Variant.string (individual.id));
+  }
+
+  // The button of the toast that can be seen
+  private Gtk.Button? find_undo (Gtk.Widget widget) {
+    for (unowned var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+      var button = child as Gtk.Button;
+      if (button != null && button.get_mapped () && button.label == "_Undo")
+        return button;
+      button = find_undo (child);
+      if (button != null)
+        return button;
+    }
+    return null;
+  }
+
+  // Two contacts swiped away one after the other: as long as there is a way
+  // back, it has to be on the screen, and it has to work
+  private void undo_two_deletions () {
+    Contacts.Store contacts;
+    var window = create_main_window (new OperationList (), out contacts);
+    n_removed = 0;
+
+    delete_first (window, contacts);
+    wait (1500);
+    delete_first (window, contacts);
+    assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 1);
+
+    // The first toast would be gone by now, the time of the second one not
+    wait (4500);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 0);
+    var undo = find_undo (window);
+    assert_nonnull (undo);
+    undo.clicked ();
+    wait (6000);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 0);
+    assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 3);
+
+    window.destroy ();
+  }
+
+  // The button of a toast that is going away still works
+  private void undo_at_the_last_moment () {
+    Contacts.Store contacts;
+    var window = create_main_window (new OperationList (), out contacts);
+    n_removed = 0;
+
+    delete_first (window, contacts);
+    wait (500);
+    var undo = find_undo (window);
+    assert_nonnull (undo);
+    find_child<Adw.ToastOverlay> (window).dismiss_all ();
+    wait (100);
+    assert_true (undo.get_mapped ());
+    undo.clicked ();
+    wait (1500);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 0);
+    assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 3);
+
+    window.destroy ();
+  }
+
+  // Leaving the app is no reason to forget what was deleted, and what was
+  // brought back stays
+  private void flush_deletes () {
+    Contacts.Store contacts;
+    var operations = new OperationList ();
+    var window = create_main_window (operations, out contacts);
+    n_removed = 0;
+
+    delete_first (window, contacts);
+    wait (500);
+    find_undo (window).clicked ();
+    wait (500);
+    delete_first (window, contacts);
+    wait (500);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 0);
+    operations.flush.begin ();
+    window.destroy ();
+    wait (1500);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 1);
+    assert_false (operations.has_pending_operations ());
+  }
+
+  // Nothing is deleted before its toast is gone, and all of it is after
+  private void deleted_when_toast_is_gone () {
+    Contacts.Store contacts;
+    var window = create_main_window (new OperationList (), out contacts);
+    n_removed = 0;
+
+    delete_first (window, contacts);
+    wait (1000);
+    delete_first (window, contacts);
+    for (int i = 0; i < 100 && (n_removed == 0 || find_undo (window) != null); i++) {
+      wait (100);
+      assert_true (n_removed == 0 || find_undo (window) == null);
+    }
+    wait (300);
+    assert_cmpuint (n_removed, CompareOperator.EQ, 2);
 
     window.destroy ();
   }

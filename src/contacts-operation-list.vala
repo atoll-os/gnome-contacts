@@ -13,14 +13,18 @@ public class Contacts.OperationList : Object {
   private class OpEntry {
     public Operation operation;
     public Cancellable? cancellable;
-    public uint timeout_src;
+    public bool started;
+    // Whether it was executed and there was no error
     public bool finished;
+    // Whether it was executed, also if there was an error
+    public bool over;
 
     public OpEntry (Operation operation, Cancellable? cancellable = null) {
       this.operation = operation;
       this.cancellable = cancellable;
-      this.timeout_src = 0;
+      this.started = false;
       this.finished = false;
+      this.over = false;
     }
 
     public bool is_cancelled () {
@@ -36,30 +40,31 @@ public class Contacts.OperationList : Object {
   /** Asynchronously executes the given operation */
   public async void execute (Operation operation,
                              Cancellable? cancellable) throws GLib.Error {
-    yield execute_with_timeout (operation, 0, cancellable);
-  }
-
-  /** Asynchronously executes the given operation after a timeout */
-  public async void execute_with_timeout (Operation operation,
-                                          uint timeout,
-                                          Cancellable? cancellable) throws GLib.Error {
     // Create a new OpEntry to keep track and add it
     var entry = new OpEntry (operation, cancellable);
     this.operations.add (entry);
 
-    // Schedule the callback
-    SourceFunc callback = execute_with_timeout.callback;
-    if (timeout > 0) {
-      entry.timeout_src = Timeout.add_seconds (timeout, (owned) callback);
-    } else {
-      entry.timeout_src = Idle.add ((owned) callback);
-    }
-
     // Let the main loop take control again, our callback should be scheduled
     // at this point.
+    Idle.add (execute.callback);
     yield;
 
     yield execute_operation_now (entry);
+  }
+
+  /**
+   * Adds an operation that waits for {@link execute_held}, so that there is
+   * time to cancel it. Flushing the list executes it as well.
+   */
+  public void hold (Operation operation, Cancellable cancellable) {
+    this.operations.add (new OpEntry (operation, cancellable));
+  }
+
+  /** Executes an operation that was added with {@link hold} */
+  public async void execute_held (string uuid) throws GLib.Error {
+    var entry = find_by_uuid (uuid);
+    if (entry != null)
+      yield execute_operation_now (entry);
   }
 
   /** Cancel the operation with the given UUID */
@@ -121,20 +126,28 @@ public class Contacts.OperationList : Object {
 
     debug ("Flushing %u operations", this.operations.length);
 
-    unowned var entry = find_next_todo ();
+    GLib.Error? error = null;
+    var entry = find_next_todo ();
     while (entry != null) {
       debug ("Flushing operation '%s'", entry.operation.description);
-      yield execute_operation_now (entry);
+      try {
+        yield execute_operation_now (entry);
+      } catch (GLib.Error e) {
+        // The others still have to be executed
+        error = error ?? e;
+      }
       entry = find_next_todo ();
     }
 
     this.operations.remove_range (0, this.operations.length);
+    if (error != null)
+      throw error;
   }
 
   private unowned OpEntry? find_next_todo () {
     for (uint i = 0; i < operations.length; i++) {
       unowned var entry = operations[i];
-      if (!entry.finished && !entry.is_cancelled ())
+      if (!entry.over && !entry.is_cancelled ())
         return entry;
     }
 
@@ -150,11 +163,17 @@ public class Contacts.OperationList : Object {
     return null;
   }
 
-  private async void execute_operation_now (OpEntry? entry) throws GLib.Error {
-    // Clear any scheduled callbacks
-    entry.timeout_src = 0;
+  private async void execute_operation_now (OpEntry entry) throws GLib.Error {
+    // Somebody else had it executed in the meantime, and may still be at it
+    if (entry.started) {
+      while (!entry.over) {
+        Timeout.add (20, execute_operation_now.callback);
+        yield;
+      }
+      return;
+    }
 
-    // Check if it might've been scheduled in the meantime
+    // Check if it might've been cancelled in the meantime
     if (entry.is_cancelled ()) {
       throw new IOError.CANCELLED ("Operation '%s' was cancelled",
                                    entry.operation.description);
@@ -162,8 +181,13 @@ public class Contacts.OperationList : Object {
 
     debug ("Starting execution of operation '%s' (%s)",
            entry.operation.description, entry.operation.uuid);
-    yield entry.operation.execute ();
-    entry.finished = true;
+    entry.started = true;
+    try {
+      yield entry.operation.execute ();
+      entry.finished = true;
+    } finally {
+      entry.over = true;
+    }
     debug ("Finished operation '%s' (%s)",
            entry.operation.description, entry.operation.uuid);
   }

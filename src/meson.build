@@ -106,6 +106,7 @@ contacts_vala_sources = files(
   'contacts-letter-dialog.vala',
   'contacts-link-suggestion-grid.vala',
   'contacts-main-window.vala',
+  'contacts-menu-sheet.vala',
   'contacts-qr-code-dialog.vala',
   'contacts-reach.vala',
   'contacts-preferences-window.vala',

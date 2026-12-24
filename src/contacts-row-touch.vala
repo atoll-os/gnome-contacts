@@ -5,8 +5,9 @@
 using Folks;
 
 /**
- * What a finger can do with a row of the contact list: a swipe writes a
- * message, a long press (or a right click) opens a menu with that and more.
+ * What a finger can do with a row of the contact list: a swipe to the right
+ * writes a message, one to the left deletes the contact, with a toast that can
+ * undo it. A long press (or a right click) opens a menu with that and more.
  *
  * No swipe calls. A quick jerk is enough for a swipe, a "tel:" link may dial
  * at once, and a call can't be taken back.
@@ -49,6 +50,7 @@ public class Contacts.RowTouch : Object {
   /** Call this when a phone number or an email address came or went */
   public void update () {
     this.swipe_bin.start_action = create_swipe_action (this.individual);
+    this.swipe_bin.end_action = create_delete_action (this.individual);
     update_menu ();
   }
 
@@ -67,6 +69,23 @@ public class Contacts.RowTouch : Object {
     action.icon_name = kind.get_icon_name ();
     action.role = Priel.SwipeRole.ACCENT;
     action.action_name = kind.get_action_name ();
+    action.action_target = new Variant.string (individual.id);
+    return action;
+  }
+
+  /** Deletes this contact, or null without one */
+  public static Priel.SwipeAction? create_delete_action (Individual? individual) {
+    if (individual == null)
+      return null;
+
+    var action = new Priel.SwipeAction ();
+    action.title = _("Delete");
+    action.icon_name = "user-trash-symbolic";
+    action.role = Priel.SwipeRole.DESTRUCTIVE;
+    action.dismisses = true;
+    // A quick jerk is not enough: the undo is gone after a few seconds
+    action.requires_distance = true;
+    action.action_name = "win.delete-contact-of";
     action.action_target = new Variant.string (individual.id);
     return action;
   }

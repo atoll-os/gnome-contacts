@@ -8,12 +8,12 @@ using Folks;
 
 /**
  * A DeleteOperation permanently deletes contacts. Note that this is an
- * irreversible operation, so to prevent accidents, it allows you to set a
- * timeout period during which you can cancel the operation still.
+ * irreversible operation, so to prevent accidents, hold it back with
+ * {@link OperationList.hold} as long as somebody can still change their mind.
  */
 public class Contacts.DeleteOperation : Operation {
 
-  private Gee.List<Individual> individuals;
+  public Gee.List<Individual> individuals { get; private set; }
 
   public override bool reversable { get { return false; } }
 
@@ -22,9 +22,14 @@ public class Contacts.DeleteOperation : Operation {
 
   public DeleteOperation (Gee.List<Individual> individuals) {
     this.individuals = individuals;
-    this._description = ngettext ("Deleting %d contact",
-                                  "Deleting %d contacts", individuals.size)
-                        .printf (individuals.size);
+    this._description = describe (individuals.size);
+  }
+
+  /** What is told about the deletion of so many contacts */
+  public static string describe (int n_individuals) {
+    return ngettext ("Deleting %d contact",
+                     "Deleting %d contacts", n_individuals)
+           .printf (n_individuals);
   }
 
   /**

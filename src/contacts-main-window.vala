@@ -33,7 +33,6 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     { "delete-contact-of", delete_contact_of, "s" },
     { "sort-on", null, "s", "'surname'", sort_on_changed },
     { "undo-operation", undo_operation_action, "s" },
-    { "cancel-operation", cancel_operation_action, "s" },
   };
 
   [GtkChild]
@@ -70,6 +69,8 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private unowned Gtk.MenuButton primary_menu_button;
   [GtkChild]
   private unowned Gtk.Box contact_sheet_buttons;
+  [GtkChild]
+  private unowned Gtk.MenuButton contact_hamburger_menu_button;
   [GtkChild]
   private unowned Gtk.Button add_button;
   [GtkChild]
@@ -108,6 +109,14 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private Reach reach;
   private AddressBookSync sync;
 
+  // The contacts that are hidden, but not yet deleted
+  private GenericArray<DeleteOperation> deletions = new GenericArray<DeleteOperation> ();
+  private Adw.Toast? deletions_toast = null;
+  // A toast is dismissed when it starts to go away. Its button is still there
+  // for so long, in ms.
+  private const uint TOAST_HIDE_TIME = 500;
+  private uint deletions_src = 0;
+
   construct {
     // Actions
     add_action_entries (ACTION_ENTRIES, this);
@@ -139,6 +148,8 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     // Widgets
     create_list_pane ();
     create_contact_pane ();
+    MenuSheet.use_when_collapsed (this.primary_menu_button, _("Main Menu"), this.content_box);
+    MenuSheet.use_when_collapsed (this.contact_hamburger_menu_button, _("Contact Menu"), this.content_box);
     restore_window_state ();
 
     // Make sure we notify in the UI when this is an unstable development build
@@ -271,6 +282,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
       // Cast is required because Gtk.Button.set_focus_on_click is deprecated and
       // we have to use Gtk.Widget.set_focus_on_click instead
       this.done_button.set_focus_on_click (true);
+      this.done_button.label = (this.state == UiState.CREATING)? _("_Add") : _("_Save");
     }
 
     // Allow the back gesture when not browsing
@@ -296,7 +308,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.state = UiState.UPDATING;
     var title = _("Editing %s").printf (selected.display_name);
     this.contact_pane_page.title = title;
-    this.right_header.show_title = true;
+    show_editor_title ();
     this.contact_pane.edit_contact ();
   }
 
@@ -419,17 +431,6 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     });
   }
 
-  private void cancel_operation_action (SimpleAction action, GLib.Variant? parameter) {
-    unowned var uuid = parameter.get_string ();
-    this.operations.cancel_operation.begin (uuid, (obj, res) => {
-      try {
-        this.operations.cancel_operation.end (res);
-      } catch (GLib.Error e) {
-        warning ("Couldn't cancel operation '%s': %s", uuid, e.message);
-      }
-    });
-  }
-
   private void edit_contact_save (SimpleAction action, GLib.Variant? parameter) {
     if (this.state != UiState.CREATING && this.state != UiState.UPDATING)
       return;
@@ -495,7 +496,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.state = UiState.CREATING;
 
     this.contact_pane_page.title = _("New Contact");
-    this.right_header.show_title = true;
+    show_editor_title ();
 
     this.contact_pane.new_contact (contact);
     this.content_box.show_content = true;
@@ -523,9 +524,20 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     }
   }
 
+  // Between the two buttons there is no room for it in a narrow window
+  private void show_editor_title () {
+    this.right_header.show_title = this.state.editing () && !this.content_box.collapsed;
+  }
+
   [GtkCallback]
   private void on_collapsed () {
+    show_editor_title ();
     place_search_and_add ();
+    // A toast has its place above the bottom bar then
+    if (this.content_box.collapsed)
+      this.toast_overlay.add_css_class ("narrow");
+    else
+      this.toast_overlay.remove_css_class ("narrow");
 
     // If we're not showing a contact or in selection mode, we want to show the
     // sidebar on fold
@@ -666,25 +678,78 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.contact_pane.show_contact (null);
     this.state = UiState.NORMAL;
 
-    // NOTE: we'll do this with a timeout, since the operation is not reversable
+    // NOTE: this isn't reversable, so it only happens once the toast is gone
     var op = new DeleteOperation (individuals);
-
     var cancellable = new Cancellable ();
     cancellable.cancelled.connect ((c) => {
       foreach (var individual in individuals)
         this.store.manual_filter.remove_individual (individual);
     });
+    this.operations.hold (op, cancellable);
+    this.deletions.add (op);
+    show_deletions_toast ();
+  }
 
-    var toast = add_toast_for_operation (op, "win.cancel-operation", _("_Cancel"));
-    this.operations.execute_with_timeout.begin (op, toast.timeout, cancellable, (obj, res) => {
-      try {
-        this.operations.execute_with_timeout.end (res);
-        foreach (var individual in individuals)
-          this.store.manual_filter.remove_individual (individual);
-      } catch (GLib.Error e) {
-        warning ("Error removing individuals: %s", e.message);
-      }
-    });
+  // One toast for all contacts that can still be brought back. Several toasts
+  // would be shown one after the other, the last one long after its deletion.
+  private void show_deletions_toast () {
+    // Those of a toast that is just going away can be brought back with this one
+    if (this.deletions_src != 0) {
+      Source.remove (this.deletions_src);
+      this.deletions_src = 0;
+    }
+
+    if (this.deletions_toast == null) {
+      this.deletions_toast = new Adw.Toast ("");
+      this.deletions_toast.button_label = _("_Undo");
+      this.deletions_toast.priority = Adw.ToastPriority.HIGH;
+      this.deletions_toast.button_clicked.connect (undo_deletions);
+      this.deletions_toast.dismissed.connect (() => {
+        this.deletions_toast = null;
+        this.deletions_src = Timeout.add_once (TOAST_HIDE_TIME, execute_deletions);
+      });
+    }
+
+    int n_individuals = 0;
+    foreach (unowned var op in this.deletions)
+      n_individuals += op.individuals.size;
+    this.deletions_toast.title = DeleteOperation.describe (n_individuals);
+
+    // If it's on the screen already, this gives it its full time again
+    this.toast_overlay.add_toast (this.deletions_toast);
+  }
+
+  private void undo_deletions () {
+    var ops = this.deletions;
+    this.deletions = new GenericArray<DeleteOperation> ();
+    foreach (unowned var op in ops) {
+      this.operations.cancel_operation.begin (op.uuid, (obj, res) => {
+        try {
+          this.operations.cancel_operation.end (res);
+        } catch (GLib.Error e) {
+          warning ("Couldn't cancel operation: %s", e.message);
+        }
+      });
+    }
+  }
+
+  private void execute_deletions () {
+    var ops = this.deletions;
+    this.deletions = new GenericArray<DeleteOperation> ();
+    this.deletions_src = 0;
+    foreach (unowned var op in ops)
+      execute_deletion.begin (op);
+  }
+
+  private async void execute_deletion (DeleteOperation op) {
+    try {
+      yield this.operations.execute_held (op.uuid);
+    } catch (GLib.Error e) {
+      warning ("Error removing individuals: %s", e.message);
+    }
+    // What could not be deleted is still there, and has to be seen
+    foreach (var individual in op.individuals)
+      this.store.manual_filter.remove_individual (individual);
   }
 
   private void contact_pane_contacts_linked_cb (LinkOperation operation) {
