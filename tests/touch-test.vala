@@ -530,6 +530,8 @@ namespace Contacts.TouchTests {
     var undo = find_undo (window);
     assert_nonnull (undo);
     find_child<Adw.ToastOverlay> (window).dismiss_all ();
+    wait (100);
+    assert_true (undo.get_mapped ());
     undo.clicked ();
     wait (1500);
     assert_cmpuint (n_removed, CompareOperator.EQ, 0);
