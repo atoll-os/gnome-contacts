@@ -33,10 +33,12 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | selection: Nothing is selected at the start | Atoll | no | carried |
 | app: Save a number for another app | Atoll | no | carried |
 | contact-editor: Start in the name at once, too | Atoll | no | carried |
+| contact-list: Keep the right letter at the top | Atoll | yes | carried until [priel#44](https://github.com/atoll-os/priel/issues/44) is solved |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
 
 `meson test` covers the labels (`test-type-set`), the numbers (`test-phones-chunk`), the sections
 (`basic-test`) and, with Priel, what a swipe and the menu of a row offer, that no swipe calls,
-and that both stay with the contact that was touched (`touch-test`, partly only with a display).
+that both stay with the contact that was touched, and that the title at the top belongs to the
+contacts under it (`touch-test`, partly only with a display).
