@@ -32,6 +32,7 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | contact-list: A swipe writes, it never calls | Atoll | yes | carried |
 | selection: Nothing is selected at the start | Atoll | no | carried |
 | app: Save a number for another app | Atoll | no | carried |
+| contact-editor: Start in the name at once, too | Atoll | no | carried |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
