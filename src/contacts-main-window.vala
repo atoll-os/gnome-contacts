@@ -71,6 +71,8 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   [GtkChild]
   private unowned Gtk.Box contact_sheet_buttons;
   [GtkChild]
+  private unowned Gtk.MenuButton contact_hamburger_menu_button;
+  [GtkChild]
   private unowned Gtk.Button add_button;
   [GtkChild]
   private unowned Adw.Bin top_search_bin;
@@ -139,6 +141,8 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     // Widgets
     create_list_pane ();
     create_contact_pane ();
+    MenuSheet.use_when_collapsed (this.primary_menu_button, _("Main Menu"), this.content_box);
+    MenuSheet.use_when_collapsed (this.contact_hamburger_menu_button, _("Contact Menu"), this.content_box);
     restore_window_state ();
 
     // Make sure we notify in the UI when this is an unstable development build

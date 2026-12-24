@@ -76,7 +76,7 @@ if get_option('goa')
 endif
 
 # Priel (touch gestures); 0.0.3 is the first one with bindings for Vala
-priel_dep = dependency('priel-0', version: '>= 0.0.3', required: get_option('priel'))
+priel_dep = dependency('priel-0', version: '>= 0.0.8', required: get_option('priel'))
 if priel_dep.found()
   add_project_arguments('-D', 'HAVE_PRIEL', language: 'vala')
 endif

@@ -9,6 +9,8 @@ using Folks;
 
 void main (string[] args) {
   Test.init (ref args);
+  Log.set_writer_func (Contacts.TouchTests.write_log);
+
 
   // The apps that open the URIs, in the XDG_DATA_HOME of this test
   try {
@@ -23,12 +25,14 @@ void main (string[] args) {
   Test.add_func ("/touch/without-number", Contacts.TouchTests.without_number);
   Test.add_func ("/touch/no-contact", Contacts.TouchTests.no_contact);
   Test.add_func ("/touch/no-app", Contacts.TouchTests.no_app);
+  Test.add_func ("/touch/sheet-without-shortcuts", Contacts.TouchTests.sheet_without_shortcuts);
   Test.add_func ("/touch/nothing-selected", Contacts.TouchTests.nothing_selected);
   if (Gtk.init_check ()) {
     Adw.init ();
     Test.add_func ("/touch/swipe-never-calls", Contacts.TouchTests.swipe_never_calls);
     Test.add_func ("/touch/swipe-keeps-contact", Contacts.TouchTests.swipe_keeps_contact);
     Test.add_func ("/touch/menu-keeps-contact", Contacts.TouchTests.menu_keeps_contact);
+    Test.add_func ("/touch/menu-is-a-sheet", Contacts.TouchTests.menu_is_a_sheet);
     Test.add_func ("/touch/letter-at-the-top", Contacts.TouchTests.letter_at_the_top);
   } else {
     Test.message ("No display, the tests with widgets are left out");
@@ -39,6 +43,17 @@ void main (string[] args) {
 namespace Contacts.TouchTests {
 
   private const string[] NO_PROPERTIES = {};
+
+  // Under Xvfb GDK sometimes warns about its own frame clock, which is no
+  // failure of ours. Test.log_set_fatal_handler () comes too late for that.
+  private LogWriterOutput write_log (LogLevelFlags level, LogField[] fields) {
+    foreach (unowned var field in fields) {
+      if (field.key == "MESSAGE" &&
+          ((string) field.value).has_prefix ("gdk_frame_timings_submitted()"))
+        return LogWriterOutput.HANDLED;
+    }
+    return Log.writer_default (level, fields);
+  }
 
   // An individual wants to know how much its personas' store is trusted
   private class FakePersonaStore : PersonaStore {
@@ -163,6 +178,34 @@ namespace Contacts.TouchTests {
     assert_true (changed);
   }
 
+  private MenuModel create_main_menu () {
+    var section = new Menu ();
+    section.append ("Preferences", "app.show-preferences");
+    section.append ("Keyboard Shortcuts", "app.shortcuts");
+    section.append ("Help", "app.help");
+    var menu = new Menu ();
+    menu.append_section ("Title", section);
+    return menu;
+  }
+
+  private void sheet_without_shortcuts () {
+    var copy = MenuSheet.copy_model (create_main_menu ());
+    assert_cmpint (copy.get_n_items (), CompareOperator.EQ, 1);
+
+    string? title = null;
+    copy.get_item_attribute (0, Menu.ATTRIBUTE_LABEL, "s", out title);
+    assert_cmpstr (title, CompareOperator.EQ, "Title");
+
+    var actions = new StringBuilder ();
+    var section = copy.get_item_link (0, Menu.LINK_SECTION);
+    for (int i = 0; i < section.get_n_items (); i++) {
+      string action;
+      assert_true (section.get_item_attribute (i, Menu.ATTRIBUTE_ACTION, "s", out action));
+      actions.append (action).append (" ");
+    }
+    assert_cmpstr (actions.str, CompareOperator.EQ, "app.show-preferences app.help ");
+  }
+
   // As in the selection mode
   private void no_contact () {
     assert_null (RowTouch.create_swipe_action (null));
@@ -256,6 +299,45 @@ namespace Contacts.TouchTests {
 
     touch.set_individual (create_individual ("+49 30 23125 002"));
     assert_false (popover.get_mapped ());
+
+    window.destroy ();
+  }
+
+  // One and the same button: a sheet in a narrow window, a popover in a wide one
+  private void menu_is_a_sheet () {
+    var button = new Gtk.MenuButton ();
+    button.menu_model = create_main_menu ();
+    var view = new Adw.NavigationSplitView ();
+    view.sidebar = new Adw.NavigationPage (button, "List");
+    view.content = new Adw.NavigationPage (new Gtk.Label ("Content"), "Content");
+    MenuSheet.use_when_collapsed (button, "Main Menu", view);
+    var window = new Adw.Window ();
+    window.set_default_size (700, 500);
+    window.content = view;
+    window.present ();
+    while (!button.get_mapped ())
+      MainContext.default ().iteration (true);
+
+    foreach (var collapsed in new bool[] { false, true, false }) {
+      view.collapsed = collapsed;
+      button.popup ();
+      wait (400);
+      var sheet = window.visible_dialog;
+      if (collapsed) {
+        assert_true (sheet is Priel.MenuSheet);
+        assert_cmpstr (sheet.title, CompareOperator.EQ, "Main Menu");
+        assert_null (button.popover);
+        assert_true (sheet.close ());
+        wait (400);
+      } else {
+        assert_null (sheet);
+        assert_nonnull (button.popover);
+        assert_true (button.popover.get_mapped ());
+        button.popdown ();
+        wait (200);
+      }
+      assert_false (button.active);
+    }
 
     window.destroy ();
   }
