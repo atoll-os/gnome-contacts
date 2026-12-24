@@ -34,6 +34,12 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | app: Save a number for another app | Atoll | no | carried |
 | contact-editor: Start in the name at once, too | Atoll | no | carried |
 | contact-list: Keep the right letter at the top | Atoll | yes | carried until [priel#44](https://github.com/atoll-os/priel/issues/44) is solved |
+| Menus as a sheet in a narrow window | Atoll | yes | carried |
+| contact-list: Swipe to delete, with undo | Atoll | yes | carried |
+| main-window: Undo above the bottom bar | Atoll | no | carried |
+| main-window: Save or add a contact | Atoll | no | carried |
+| Update German translation (second time) | Atoll | no | carried |
+| docs: Atoll's common patterns | Atoll | no | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
