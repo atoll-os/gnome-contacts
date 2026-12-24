@@ -368,7 +368,16 @@ public class Contacts.PersonaEditor : Gtk.Widget {
     // A new contact starts with the name
     if (this.contact.individual == null) {
       row.map.connect (() => {
-        Idle.add_once (() => row.grab_focus ());
+        // Not at once: a window that opens with this page finds out in its
+        // first frame that it is narrow, and then moves the focus to the
+        // next row
+        uint frames = 0;
+        row.add_tick_callback (() => {
+          if (++frames < 3)
+            return Source.CONTINUE;
+          row.grab_focus ();
+          return Source.REMOVE;
+        });
       });
     }
 
