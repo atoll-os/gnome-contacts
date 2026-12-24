@@ -57,6 +57,8 @@ public class Contacts.ContactSelectionModel : Object, GLib.ListModel,
     this.selected = new Gtk.SingleSelection (this.base_model);
     this.selected.can_unselect = true;
     this.selected.autoselect = false;
+    // If there are contacts already, it has selected the first one by now
+    this.selected.unselect_all ();
     this.selected.selection_changed.connect (on_selected_selection_changed);
 
     this.marked = new Gtk.MultiSelection (this.base_model);

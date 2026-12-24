@@ -23,6 +23,7 @@ void main (string[] args) {
   Test.add_func ("/touch/without-number", Contacts.TouchTests.without_number);
   Test.add_func ("/touch/no-contact", Contacts.TouchTests.no_contact);
   Test.add_func ("/touch/no-app", Contacts.TouchTests.no_app);
+  Test.add_func ("/touch/nothing-selected", Contacts.TouchTests.nothing_selected);
   if (Gtk.init_check ()) {
     Adw.init ();
     Test.add_func ("/touch/swipe-never-calls", Contacts.TouchTests.swipe_never_calls);
@@ -139,6 +140,20 @@ namespace Contacts.TouchTests {
   }
 
   // As in the selection mode
+  // The window comes after the contacts when another app has started Contacts
+  private void nothing_selected () {
+    var individuals = new ListStore (typeof (Individual));
+    individuals.append (create_individual (null));
+
+    var selection = new ContactSelectionModel (individuals);
+    assert_null (selection.get_selected_individual ());
+
+    bool changed = false;
+    selection.selected.selection_changed.connect (() => { changed = true; });
+    selection.select_item (0, true);
+    assert_true (changed);
+  }
+
   private void no_contact () {
     assert_null (RowTouch.create_swipe_action (null));
     assert_cmpint (RowTouch.create_menu (null).get_n_items (), CompareOperator.EQ, 0);
