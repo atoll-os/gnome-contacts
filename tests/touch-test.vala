@@ -25,6 +25,7 @@ void main (string[] args) {
   Test.add_func ("/touch/without-number", Contacts.TouchTests.without_number);
   Test.add_func ("/touch/no-contact", Contacts.TouchTests.no_contact);
   Test.add_func ("/touch/no-app", Contacts.TouchTests.no_app);
+  Test.add_func ("/touch/swipe-deletes", Contacts.TouchTests.swipe_deletes);
   Test.add_func ("/touch/sheet-without-shortcuts", Contacts.TouchTests.sheet_without_shortcuts);
   Test.add_func ("/touch/nothing-selected", Contacts.TouchTests.nothing_selected);
   if (Gtk.init_check ()) {
@@ -178,6 +179,27 @@ namespace Contacts.TouchTests {
     assert_true (changed);
   }
 
+  // Also without a number. The row's own click would take a swipe to a side
+  // without an action for a tap (atoll-os/priel#49).
+  private void swipe_deletes () {
+    var individual = create_individual (null);
+
+    var action = RowTouch.create_delete_action (individual);
+    assert_nonnull (action);
+    assert_true (action.role == Priel.SwipeRole.DESTRUCTIVE);
+    assert_true (action.requires_distance);
+    assert_cmpstr (action.action_name, CompareOperator.EQ, "win.delete-contact-of");
+    assert_cmpstr (action.action_target.get_string (), CompareOperator.EQ, individual.id);
+
+    assert_null (RowTouch.create_delete_action (null));
+
+    var touch = new RowTouch (new Gtk.Label ("Row"));
+    touch.set_individual (individual);
+    assert_nonnull (((Priel.SwipeBin) touch.widget.child).end_action);
+    touch.set_individual (null);
+    assert_null (((Priel.SwipeBin) touch.widget.child).end_action);
+  }
+
   private MenuModel create_main_menu () {
     var section = new Menu ();
     section.append ("Preferences", "app.show-preferences");
@@ -244,7 +266,7 @@ namespace Contacts.TouchTests {
     assert_nonnull (swipe_bin.start_action);
     foreach (var action in new Priel.SwipeAction?[] { swipe_bin.start_action, swipe_bin.end_action }) {
       if (action != null)
-        assert_cmpstr (action.action_name, CompareOperator.EQ, "win.message-contact");
+        assert_true (action.action_name in new string[] { "win.message-contact", "win.delete-contact-of" });
     }
   }
 
