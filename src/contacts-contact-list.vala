@@ -27,6 +27,9 @@ public class Contacts.ContactList : Adw.Bin {
   private Gtk.ScrolledWindow scrolled_window;
 
   private uint top_callback = 0;
+#if HAVE_PRIEL
+  private uint renew_headers_id = 0;
+#endif
 
   construct {
     // Build the factory for the items/contacts
@@ -268,10 +271,38 @@ public class Contacts.ContactList : Adw.Bin {
     });
   }
 
+#if HAVE_PRIEL
+  // A header that is shown keeps its start when a contact comes or goes above
+  // it (GTK 4.24), and the title that stays at the top is looked up by that
+  // start: it was the one of another letter. So let the list make them again,
+  // once for all contacts that come together.
+  private void renew_headers () {
+    if (this.renew_headers_id != 0)
+      return;
+
+    this.renew_headers_id = Timeout.add_once (100, () => {
+      this.renew_headers_id = 0;
+      var factory = this.list_view.header_factory;
+      this.list_view.header_factory = null;
+      this.list_view.header_factory = factory;
+    });
+  }
+
+  public override void dispose () {
+    if (this.renew_headers_id != 0)
+      Source.remove (this.renew_headers_id);
+    this.renew_headers_id = 0;
+    base.dispose ();
+  }
+#endif
+
   // The list stays with the row that is at its top edge, and so hides what is
   // sorted in before that: while contacts are loading, the first header and the
   // favorites. Who is at the top wants to see the top.
   private void on_items_changed () {
+#if HAVE_PRIEL
+    renew_headers ();
+#endif
     if (this.scrolled_window.vadjustment.value > 0 || this.top_callback != 0)
       return;
 

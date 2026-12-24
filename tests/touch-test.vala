@@ -29,6 +29,7 @@ void main (string[] args) {
     Test.add_func ("/touch/swipe-never-calls", Contacts.TouchTests.swipe_never_calls);
     Test.add_func ("/touch/swipe-keeps-contact", Contacts.TouchTests.swipe_keeps_contact);
     Test.add_func ("/touch/menu-keeps-contact", Contacts.TouchTests.menu_keeps_contact);
+    Test.add_func ("/touch/letter-at-the-top", Contacts.TouchTests.letter_at_the_top);
   } else {
     Test.message ("No display, the tests with widgets are left out");
   }
@@ -73,8 +74,16 @@ namespace Contacts.TouchTests {
 
   private uint n_personas = 0;
 
-  private class FakePersona : Persona, PhoneDetails {
+  private class FakePersona : Persona, PhoneDetails, NameDetails {
     private Gee.Set<PhoneFieldDetails> _phone_numbers = new Gee.HashSet<PhoneFieldDetails> ();
+    private string name;
+
+    [CCode (notify = false)]
+    public string full_name { get { return this.name; } set { } }
+    [CCode (notify = false)]
+    public string nickname { get { return ""; } set { } }
+    [CCode (notify = false)]
+    public StructuredName? structured_name { get { return null; } set { } }
 
     public override string[] linkable_properties { get { return NO_PROPERTIES; } }
     public override string[] writeable_properties { get { return NO_PROPERTIES; } }
@@ -85,9 +94,10 @@ namespace Contacts.TouchTests {
       set { }
     }
 
-    public FakePersona (PersonaStore store, string? number) {
+    public FakePersona (PersonaStore store, string? number, string name) {
       var id = (++n_personas).to_string ();
       Object (store: store, uid: "fake:fake:" + id, iid: "fake:" + id, display_id: id, is_user: false);
+      this.name = name;
       if (number != null)
         this._phone_numbers.add (new PhoneFieldDetails (number));
     }
@@ -95,11 +105,11 @@ namespace Contacts.TouchTests {
 
   private PersonaStore? store = null;
 
-  private Individual create_individual (string? number) {
+  private Individual create_individual (string? number, string name = "") {
     if (store == null)
       store = new FakePersonaStore ();
     var personas = new Gee.HashSet<Persona> ();
-    personas.add (new FakePersona (store, number));
+    personas.add (new FakePersona (store, number, name));
     return new Individual (personas);
   }
 
@@ -139,7 +149,6 @@ namespace Contacts.TouchTests {
                    "toggle-favorite-of show-qr-code-of select-contact delete-contact-of");
   }
 
-  // As in the selection mode
   // The window comes after the contacts when another app has started Contacts
   private void nothing_selected () {
     var individuals = new ListStore (typeof (Individual));
@@ -154,6 +163,7 @@ namespace Contacts.TouchTests {
     assert_true (changed);
   }
 
+  // As in the selection mode
   private void no_contact () {
     assert_null (RowTouch.create_swipe_action (null));
     assert_cmpint (RowTouch.create_menu (null).get_n_items (), CompareOperator.EQ, 0);
@@ -246,6 +256,87 @@ namespace Contacts.TouchTests {
 
     touch.set_individual (create_individual ("+49 30 23125 002"));
     assert_false (popover.get_mapped ());
+
+    window.destroy ();
+  }
+
+  private void wait (uint ms) {
+    var done = false;
+    Timeout.add_once (ms, () => { done = true; });
+    while (!done)
+      MainContext.default ().iteration (true);
+  }
+
+  private void add_contact (Contacts.Store store, string name) {
+    var changes = new Gee.HashMultiMap<Individual?, Individual?> ();
+    changes.set (null, create_individual (null, name));
+    store.aggregator.individuals_changed_detailed (changes);
+  }
+
+  private T? find_child<T> (Gtk.Widget widget) {
+    for (unowned var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+      T? found = (child is T)? (T) child : find_child<T> (child);
+      if (found != null)
+        return found;
+    }
+    return null;
+  }
+
+  // The label of an avatar has no space
+  private Gtk.Label? find_name (Gtk.Widget widget) {
+    for (unowned var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+      unowned var label = child as Gtk.Label;
+      var found = (label != null && label.label.contains (" "))? label : find_name (child);
+      if (found != null)
+        return found;
+    }
+    return null;
+  }
+
+  // Contacts come in one after the other and in no order. The title that stays
+  // at the top is still the one of the contacts under it.
+  private void letter_at_the_top () {
+    var contacts = new Contacts.Store (new GLib.Settings ("org.gnome.Contacts"), new SimpleQuery ("", {}));
+    var list = new ContactList (contacts, new ContactSelectionModel (contacts.individuals));
+    var window = new Gtk.Window ();
+    window.set_default_size (360, 400);
+    window.child = list;
+    window.present ();
+
+    for (int i = 0; i < 26; i++) {
+      var letter = (char) ('A' + (i * 7) % 26);
+      add_contact (contacts, "%c Test".printf (letter));
+      add_contact (contacts, "%c Invented".printf (letter));
+      wait (20);
+    }
+    wait (300);
+
+    var scrolled_window = find_child<Gtk.ScrolledWindow> (list);
+    var view = find_child<Gtk.ListView> (list);
+    var pinned_header = find_child<Priel.PinnedHeader> (list);
+    uint n_compared = 0;
+    foreach (var letter in new string[] { "", "Ab Added Above" }) {
+      if (letter != "")
+        add_contact (contacts, letter);
+      wait (300);
+      for (var value = 40.0; value < scrolled_window.vadjustment.upper - 400; value += 170) {
+        scrolled_window.vadjustment.value = value;
+        wait (60);
+
+        // Who is at the lower edge of the title that stays, or behind it
+        unowned var pinned = pinned_header.get_first_child ().get_next_sibling ();
+        var row = view.pick (100, pinned.get_height () - 4, Gtk.PickFlags.DEFAULT);
+        while (row != null && row.css_name != "row")
+          row = row.get_parent ();
+        if (row == null)
+          continue;
+        var title = find_child<Gtk.Label> (pinned);
+        assert_nonnull (title);
+        assert_cmpstr (title.label, CompareOperator.EQ, find_name (row).label.substring (0, 1));
+        n_compared++;
+      }
+    }
+    assert_cmpuint (n_compared, CompareOperator.GT, 10);
 
     window.destroy ();
   }
