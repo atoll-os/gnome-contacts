@@ -21,12 +21,17 @@ public class Contacts.App : Adw.Application {
     default = new OperationList ();
   }
 
+  // What another app wants to have saved, until there is a window for it
+  private Contact? new_contact = null;
+
   private const GLib.ActionEntry[] action_entries = {
     { "quit",             quit_action         },
     { "help",             show_help           },
     { "about",            show_about          },
     { "show-preferences", show_preferences },
     { "show-contact", on_show_contact, "s" },
+    // Calls has a button for it, for a number that nobody has yet
+    { "new-contact-data", on_new_contact_data, "a(ss)" },
     { "import", on_import },
     { "export-all", on_export_all }
   };
@@ -189,6 +194,8 @@ public class Contacts.App : Adw.Application {
     win.present ();
 
     show_contact_list ();
+    if (this.new_contact != null)
+      create_contact.begin ();
   }
 
   // We have to wait until our Store is quiescent before showing contacts.
@@ -302,6 +309,24 @@ public class Contacts.App : Adw.Application {
     var individual_id = param as string;
     if (individual_id != null)
       show_individual_for_id.begin (individual_id);
+  }
+
+  private void on_new_contact_data (SimpleAction action, Variant? param)
+      requires (param != null) {
+    activate ();
+    this.new_contact = new Contact.with_details (param);
+    // There is no window yet while the address book is chosen
+    if (this.window != null)
+      create_contact.begin ();
+  }
+
+  private async void create_contact ()
+      requires (this.new_contact != null) {
+    var contact = (owned) this.new_contact;
+    // Another contact may be edited at the moment
+    bool can_navigate = yield this.window.navigation_request ();
+    if (can_navigate)
+      this.window.create_contact (contact);
   }
 
   private void quit_action (SimpleAction action, Variant? param) {

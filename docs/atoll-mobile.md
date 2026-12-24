@@ -30,6 +30,7 @@ Also: the page opens with the name selected, and the list opens with its first h
 | Pull down to sync the online address books | `PrielRefreshView` | "Sync Address Books" in the menu, F5, Ctrl+R | menu and keys |
 | The editor asks for the number before the e-mail, starts in the name, and shows a label only for a field with content | libadwaita | - | the same |
 | A page that says what to do when there is nothing | libadwaita | - | the same |
+| Calls can hand over a number that nobody has yet (action `new-contact-data`, as in Purism's Contacts): the editor opens with it | - | "+" and typing it | the same |
 
 Call and Message show only when an app opens `tel:` and `sms:`. The sync is offered only while an address
 book is enabled that can sync; the server is asked, and what it sends arrives as it always does.
