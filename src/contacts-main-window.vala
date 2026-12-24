@@ -275,6 +275,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
       // Cast is required because Gtk.Button.set_focus_on_click is deprecated and
       // we have to use Gtk.Widget.set_focus_on_click instead
       this.done_button.set_focus_on_click (true);
+      this.done_button.label = (this.state == UiState.CREATING)? _("_Add") : _("_Save");
     }
 
     // Allow the back gesture when not browsing
@@ -300,7 +301,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.state = UiState.UPDATING;
     var title = _("Editing %s").printf (selected.display_name);
     this.contact_pane_page.title = title;
-    this.right_header.show_title = true;
+    show_editor_title ();
     this.contact_pane.edit_contact ();
   }
 
@@ -499,7 +500,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.state = UiState.CREATING;
 
     this.contact_pane_page.title = _("New Contact");
-    this.right_header.show_title = true;
+    show_editor_title ();
 
     this.contact_pane.new_contact (contact);
     this.content_box.show_content = true;
@@ -527,8 +528,14 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     }
   }
 
+  // Between the two buttons there is no room for it in a narrow window
+  private void show_editor_title () {
+    this.right_header.show_title = this.state.editing () && !this.content_box.collapsed;
+  }
+
   [GtkCallback]
   private void on_collapsed () {
+    show_editor_title ();
     place_search_and_add ();
     // A toast has its place above the bottom bar then
     if (this.content_box.collapsed)
