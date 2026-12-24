@@ -275,6 +275,14 @@ msgstr "Ausgewählte Kontakte miteinander verknüpfen"
 msgid "_Delete"
 msgstr "_Löschen"
 
+#: src/contacts-row-touch.vala
+msgid "Delete"
+msgstr "Löschen"
+
+#: data/ui/contacts-main-window.blp src/contacts-main-window.vala
+msgid "_Save"
+msgstr "_Speichern"
+
 #: data/ui/contacts-main-window.blp:293
 msgid "Edit Contact"
 msgstr "Kontakt bearbeiten"
