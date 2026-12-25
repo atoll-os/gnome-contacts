@@ -182,3 +182,9 @@ window.narrow .contacts-bottom-bar > button {
   min-width: 44px;
   padding: 0;
 }
+
+/* With large text "Deleted" and "Undo" fit beside each other in 360 px */
+window.narrow toast button.text-button {
+  padding-left: 8px;
+  padding-right: 8px;
+}

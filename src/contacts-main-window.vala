@@ -717,7 +717,12 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     int n_individuals = 0;
     foreach (unowned var op in this.deletions)
       n_individuals += op.individuals.size;
-    this.deletions_toast.title = DeleteOperation.describe (n_individuals);
+    // With large text a phone has room for one word next to "Undo"
+    if (get_width () < Adw.LengthUnit.SP.to_px (300, get_settings ()))
+      /* Translators: Contacts were deleted. One short word */
+      this.deletions_toast.title = _("Deleted");
+    else
+      this.deletions_toast.title = DeleteOperation.describe (n_individuals);
 
     // If it's on the screen already, this gives it its full time again
     this.toast_overlay.add_toast (this.deletions_toast);

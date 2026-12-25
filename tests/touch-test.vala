@@ -35,6 +35,7 @@ void main (string[] args) {
     Test.add_func ("/touch/menu-keeps-contact", Contacts.TouchTests.menu_keeps_contact);
     Test.add_func ("/touch/menu-is-a-sheet", Contacts.TouchTests.menu_is_a_sheet);
     Test.add_func ("/touch/letter-at-the-top", Contacts.TouchTests.letter_at_the_top);
+    Test.add_func ("/touch/toast-with-large-text", Contacts.TouchTests.toast_with_large_text);
     Test.add_func ("/touch/large-buttons", Contacts.TouchTests.large_buttons);
     Test.add_func ("/touch/undo-two-deletions", Contacts.TouchTests.undo_two_deletions);
     Test.add_func ("/touch/undo-at-the-last-moment", Contacts.TouchTests.undo_at_the_last_moment);
@@ -545,6 +546,29 @@ namespace Contacts.TouchTests {
         return button;
     }
     return null;
+  }
+
+  // With text at 150 % a phone has room for one word and "Undo", both whole
+  private void toast_with_large_text () {
+    var settings = Gtk.Settings.get_default ();
+    var dpi = settings.gtk_xft_dpi;
+    settings.gtk_xft_dpi = 96 * 1024 * 3 / 2;
+    Contacts.Store contacts;
+    var window = create_main_window (new OperationList (), out contacts);
+
+    delete_first (window, contacts);
+    wait (500);
+    var undo = find_undo (window);
+    assert_nonnull (undo);
+    assert_false (find_child<Gtk.Label> (undo).get_layout ().is_ellipsized ());
+    var title = find_child<Gtk.Label> (undo.get_parent ());
+    assert_cmpstr (title.label, CompareOperator.EQ, "Deleted");
+    assert_false (title.get_layout ().is_ellipsized ());
+    undo.clicked ();
+    wait (1000);
+
+    window.destroy ();
+    settings.gtk_xft_dpi = dpi;
   }
 
   // Two contacts swiped away one after the other: as long as there is a way

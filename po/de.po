@@ -1097,6 +1097,11 @@ msgstr "Eine Nachricht an %s senden"
 msgid "No app could be opened for this"
 msgstr "Dafür konnte keine Anwendung geöffnet werden"
 
+#. Translators: One short word
+#: src/contacts-main-window.vala
+msgid "Deleted"
+msgstr "Gelöscht"
+
 #~ msgid "Change Addressbook"
 #~ msgstr "Adressbuch wechseln"
 
