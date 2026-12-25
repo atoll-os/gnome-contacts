@@ -44,6 +44,7 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | app: Stay until everything is deleted | Atoll | no | carried |
 | Update German translation (third time) | Atoll | no | carried |
 | docs: How contacts are deleted | Atoll | no | stays here |
+| style: Buttons for a finger | Atoll | no | carried until [priel#50](https://github.com/atoll-os/priel/issues/50) is solved |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).

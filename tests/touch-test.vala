@@ -35,6 +35,7 @@ void main (string[] args) {
     Test.add_func ("/touch/menu-keeps-contact", Contacts.TouchTests.menu_keeps_contact);
     Test.add_func ("/touch/menu-is-a-sheet", Contacts.TouchTests.menu_is_a_sheet);
     Test.add_func ("/touch/letter-at-the-top", Contacts.TouchTests.letter_at_the_top);
+    Test.add_func ("/touch/large-buttons", Contacts.TouchTests.large_buttons);
     Test.add_func ("/touch/undo-two-deletions", Contacts.TouchTests.undo_two_deletions);
     Test.add_func ("/touch/undo-at-the-last-moment", Contacts.TouchTests.undo_at_the_last_moment);
     Test.add_func ("/touch/flush-deletes", Contacts.TouchTests.flush_deletes);
@@ -474,6 +475,58 @@ namespace Contacts.TouchTests {
     wait (500);
     assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 3);
     return window;
+  }
+
+  // All buttons that can be seen in widget are large enough for a finger
+  private uint check_buttons (Gtk.Widget widget) {
+    uint n_buttons = 0;
+    for (unowned var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+      if (child is Gtk.Button && child.get_mapped ()) {
+        Graphene.Rect bounds;
+        assert_true (child.compute_bounds (child, out bounds));
+        Test.message ("%s: %gx%g", string.joinv (" ", child.css_classes), bounds.get_width (), bounds.get_height ());
+        assert_cmpfloat (bounds.get_width (), CompareOperator.GE, 44);
+        assert_cmpfloat (bounds.get_height (), CompareOperator.GE, 44);
+        n_buttons++;
+      } else {
+        n_buttons += check_buttons (child);
+      }
+    }
+    return n_buttons;
+  }
+
+  private Gtk.Widget? find_with_class (Gtk.Widget widget, string css_class) {
+    if (widget.has_css_class (css_class) && widget.get_mapped ())
+      return widget;
+    for (unowned var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+      var found = find_with_class (child, css_class);
+      if (found != null)
+        return found;
+    }
+    return null;
+  }
+
+  private Gtk.Widget? find_header (Gtk.Widget widget) {
+    if (widget is Adw.HeaderBar && widget.get_mapped ())
+      return widget;
+    for (unowned var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+      var found = find_header (child);
+      if (found != null)
+        return found;
+    }
+    return null;
+  }
+
+  private void large_buttons () {
+    Contacts.Store contacts;
+    var window = create_main_window (new OperationList (), out contacts);
+    var header = find_header (window);
+    assert_nonnull (header);
+    assert_cmpuint (check_buttons (header), CompareOperator.GE, 2);
+    // As in the other apps
+    assert_cmpint (header.get_height (), CompareOperator.LE, 47);
+    assert_cmpuint (check_buttons (find_with_class (window, "contacts-bottom-bar")), CompareOperator.GE, 1);
+    window.destroy ();
   }
 
   private void delete_first (MainWindow window, Contacts.Store contacts) {

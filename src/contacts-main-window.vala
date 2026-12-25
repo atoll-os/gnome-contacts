@@ -533,11 +533,14 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private void on_collapsed () {
     show_editor_title ();
     place_search_and_add ();
-    // A toast has its place above the bottom bar then
-    if (this.content_box.collapsed)
+    // Buttons for a finger, and a toast has its place above the bottom bar
+    if (this.content_box.collapsed) {
+      this.add_css_class ("narrow");
       this.toast_overlay.add_css_class ("narrow");
-    else
+    } else {
+      this.remove_css_class ("narrow");
       this.toast_overlay.remove_css_class ("narrow");
+    }
 
     // If we're not showing a contact or in selection mode, we want to show the
     // sidebar on fold
