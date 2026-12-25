@@ -279,10 +279,6 @@ msgstr "_Löschen"
 msgid "Delete"
 msgstr "Löschen"
 
-#: data/ui/contacts-main-window.blp src/contacts-main-window.vala
-msgid "_Save"
-msgstr "_Speichern"
-
 #: data/ui/contacts-main-window.blp:293
 msgid "Edit Contact"
 msgstr "Kontakt bearbeiten"
@@ -1100,6 +1096,11 @@ msgstr "Eine Nachricht an %s senden"
 #: src/contacts-reach.vala:194
 msgid "No app could be opened for this"
 msgstr "Dafür konnte keine Anwendung geöffnet werden"
+
+#. Translators: One short word
+#: src/contacts-main-window.vala
+msgid "Deleted"
+msgstr "Gelöscht"
 
 #~ msgid "Change Addressbook"
 #~ msgstr "Adressbuch wechseln"

@@ -282,7 +282,8 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
       // Cast is required because Gtk.Button.set_focus_on_click is deprecated and
       // we have to use Gtk.Widget.set_focus_on_click instead
       this.done_button.set_focus_on_click (true);
-      this.done_button.label = (this.state == UiState.CREATING)? _("_Add") : _("_Save");
+      // GTK has the word in more languages
+      this.done_button.label = (this.state == UiState.CREATING)? _("_Add") : dgettext ("gtk40", "_Save");
     }
 
     // Allow the back gesture when not browsing
@@ -533,11 +534,14 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private void on_collapsed () {
     show_editor_title ();
     place_search_and_add ();
-    // A toast has its place above the bottom bar then
-    if (this.content_box.collapsed)
+    // Buttons for a finger, and a toast has its place above the bottom bar
+    if (this.content_box.collapsed) {
+      this.add_css_class ("narrow");
       this.toast_overlay.add_css_class ("narrow");
-    else
+    } else {
+      this.remove_css_class ("narrow");
       this.toast_overlay.remove_css_class ("narrow");
+    }
 
     // If we're not showing a contact or in selection mode, we want to show the
     // sidebar on fold
@@ -713,7 +717,12 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     int n_individuals = 0;
     foreach (unowned var op in this.deletions)
       n_individuals += op.individuals.size;
-    this.deletions_toast.title = DeleteOperation.describe (n_individuals);
+    // With large text a phone has room for one word next to "Undo"
+    if (get_width () < Adw.LengthUnit.SP.to_px (300, get_settings ()))
+      /* Translators: Contacts were deleted. One short word */
+      this.deletions_toast.title = _("Deleted");
+    else
+      this.deletions_toast.title = DeleteOperation.describe (n_individuals);
 
     // If it's on the screen already, this gives it its full time again
     this.toast_overlay.add_toast (this.deletions_toast);

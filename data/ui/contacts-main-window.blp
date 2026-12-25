@@ -266,6 +266,7 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
 
             styles [
               "toolbar",
+              "contacts-bottom-bar",
             ]
 
             Adw.Bin bottom_search_bin {
@@ -381,7 +382,7 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
             Button done_button {
               visible: false;
               use-underline: true;
-              label: _("_Save");
+              label: "_Save";
               valign: center;
               action-name: "win.edit-contact-save";
               can-shrink: true;
