@@ -282,7 +282,8 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
       // Cast is required because Gtk.Button.set_focus_on_click is deprecated and
       // we have to use Gtk.Widget.set_focus_on_click instead
       this.done_button.set_focus_on_click (true);
-      this.done_button.label = (this.state == UiState.CREATING)? _("_Add") : _("_Save");
+      // GTK has the word in more languages
+      this.done_button.label = (this.state == UiState.CREATING)? _("_Add") : dgettext ("gtk40", "_Save");
     }
 
     // Allow the back gesture when not browsing

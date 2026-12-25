@@ -279,10 +279,6 @@ msgstr "_Löschen"
 msgid "Delete"
 msgstr "Löschen"
 
-#: data/ui/contacts-main-window.blp src/contacts-main-window.vala
-msgid "_Save"
-msgstr "_Speichern"
-
 #: data/ui/contacts-main-window.blp:293
 msgid "Edit Contact"
 msgstr "Kontakt bearbeiten"
