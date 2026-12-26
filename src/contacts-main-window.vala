@@ -244,11 +244,25 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
       return;
 
     if (this.store.individuals.get_n_items () > 0)
-      this.list_pane_stack.visible_child = this.list_pane;
+      show_list_page (this.list_pane);
     else if (this.filter_entry.text != "")
-      this.list_pane_stack.visible_child = this.no_results_page;
+      show_list_page (this.no_results_page);
     else if (this.store.aggregator.is_quiescent) // Else there may be more to come
-      this.list_pane_stack.visible_child = this.empty_page;
+      show_list_page (this.empty_page);
+  }
+
+  private void show_list_page (Gtk.Widget page) {
+    if (page == this.list_pane_stack.visible_child)
+      return;
+
+    // The last row may have the focus, and be out of the list by now. GTK would
+    // give it to the search then, and that opens the on-screen keyboard.
+    unowned var focus = get_focus ();
+    var take_focus = focus != null &&
+        (focus.is_ancestor (this.list_pane_stack) || !focus.is_ancestor (this));
+    this.list_pane_stack.visible_child = page;
+    if (take_focus && !page.grab_focus ())
+      page.child_focus (Gtk.DirectionType.TAB_FORWARD);
   }
 
   private void on_marked_contacts_changed (Gtk.SelectionModel marked,

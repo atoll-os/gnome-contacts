@@ -257,10 +257,17 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
               };
             }
 
-            Adw.StatusPage no_results_page {
-              icon-name: "system-search-symbolic";
-              title: _("No Results Found");
-              description: _("Try a different search");
+            /* When the last result goes away, its focus goes here. A status page
+               would hand it on to its children */
+            Box no_results_page {
+              focusable: true;
+
+              Adw.StatusPage {
+                hexpand: true;
+                icon-name: "system-search-symbolic";
+                title: _("No Results Found");
+                description: _("Try a different search");
+              }
             }
           }
 
