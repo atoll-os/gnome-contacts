@@ -131,6 +131,11 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
 
   Adw.ToastOverlay toast_overlay {
     Adw.NavigationSplitView content_box {
+      /* Header bar buttons for a finger. The window takes it away when it is wide */
+      styles [
+        "priel-touch",
+      ]
+
       sidebar-width-fraction: 0.3;
       min-sidebar-width: 260;
       max-sidebar-width: 360;

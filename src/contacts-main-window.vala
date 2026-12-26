@@ -152,6 +152,20 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     MenuSheet.use_when_collapsed (this.contact_hamburger_menu_button, _("Contact Menu"), this.content_box);
     restore_window_state ();
 
+#if HAVE_PRIEL
+    // No header bar buttons for a finger in a wide window. In a UI file the
+    // value for this can't be a list of classes
+    var wide = new Adw.Breakpoint (Adw.BreakpointCondition.parse ("min-width: 600sp"));
+    wide.add_setter (this.content_box, "css-classes", new string[] { "wide" });
+    add_breakpoint (wide);
+
+    // A dialog is beside the widget with the class for a finger
+    this.notify["visible-dialog"].connect (() => {
+      if (this.visible_dialog != null && this.content_box.collapsed)
+        this.visible_dialog.add_css_class ("priel-touch");
+    });
+#endif
+
     // Make sure we notify in the UI when this is an unstable development build
     if (Config.PROFILE == "development")
         this.add_css_class ("devel");
@@ -534,7 +548,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private void on_collapsed () {
     show_editor_title ();
     place_search_and_add ();
-    // Buttons for a finger, and a toast has its place above the bottom bar
+    // The search has a finger's size, and a toast has its place above it
     if (this.content_box.collapsed) {
       this.add_css_class ("narrow");
       this.toast_overlay.add_css_class ("narrow");

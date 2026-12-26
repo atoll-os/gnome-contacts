@@ -506,7 +506,7 @@ namespace Contacts.TouchTests {
 
   private App? app = null;
 
-  private MainWindow create_main_window (OperationList operations, out Contacts.Store contacts) {
+  private MainWindow create_main_window (OperationList operations, out Contacts.Store contacts, int width = 360) {
     if (app == null) {
       app = new App ();
       app.flags |= ApplicationFlags.NON_UNIQUE;
@@ -519,7 +519,7 @@ namespace Contacts.TouchTests {
     var settings = new Contacts.Settings (app);
     contacts = new Contacts.Store (settings, new SimpleQuery ("", {}));
     var window = new MainWindow (settings, operations, app, contacts);
-    window.set_default_size (360, 700);
+    window.set_default_size (width, 700);
     foreach (unowned var name in new string[] { "Ada Test", "Bert Test", "Cleo Test" })
       add_contact (contacts, name);
     window.show_contact_list ();
@@ -579,6 +579,18 @@ namespace Contacts.TouchTests {
     assert_cmpint (header.get_height (), CompareOperator.LE, 47);
     var bottom_bar = find_with_class (window, "contacts-bottom-bar");
     assert_cmpuint (check_buttons (bottom_bar), CompareOperator.GE, 1);
+
+    // A dialog is not inside of what makes the buttons large
+    var individual = (Individual) contacts.individuals.get_item (0);
+    window.activate_action ("show-qr-code-of", new Variant.string (individual.id));
+    wait (500);
+    assert_cmpuint (check_buttons (find_header (window.visible_dialog)), CompareOperator.GE, 1);
+    window.visible_dialog.force_close ();
+    window.destroy ();
+
+    // A mouse needs none of this
+    window = create_main_window (new OperationList (), out contacts, 900);
+    assert_null (find_with_class (window, "priel-touch"));
     window.destroy ();
   }
 

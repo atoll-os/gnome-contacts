@@ -252,6 +252,10 @@ public class Contacts.App : Adw.Application {
       quit ();
 
     base.startup ();
+#if HAVE_PRIEL
+    // The header bars use its style before there is a widget of it
+    Priel.init ();
+#endif
 
     GLib.Environment.set_application_name (_("Contacts"));
     Gtk.Window.set_default_icon_name (Config.APP_ID);
