@@ -579,6 +579,8 @@ namespace Contacts.TouchTests {
     assert_cmpint (header.get_height (), CompareOperator.LE, 47);
     var bottom_bar = find_with_class (window, "contacts-bottom-bar");
     assert_cmpuint (check_buttons (bottom_bar), CompareOperator.GE, 1);
+    // The one button for something new, as in the calendar
+    assert_nonnull (find_with_class (bottom_bar, "suggested-action"));
 
     // A dialog is not inside of what makes the buttons large
     var individual = (Individual) contacts.individuals.get_item (0);
