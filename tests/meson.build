@@ -16,6 +16,16 @@ foreach _test : test_names
   )
 endforeach
 
+test('words-test',
+  executable('words-test',
+    'words-test.c',
+    c_args: '-DGETTEXT_PACKAGE="@0@"'.format(meson.project_name()),
+    dependencies: dependency('libadwaita-1'),
+  ),
+  suite: 'src',
+  env: { 'LOCALEDIR': meson.project_build_root() / 'po' },
+)
+
 if priel_dep.found()
   touch_test = executable('touch-test',
     contacts_sources,

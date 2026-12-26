@@ -10,6 +10,10 @@ using Folks;
 [GtkTemplate (ui = "/org/gnome/Contacts/ui/contacts-main-window.ui")]
 public class Contacts.MainWindow : Adw.ApplicationWindow {
 
+  // libadwaita 1.10 looks for the name of the close button of a dialog in the
+  // translations of the app
+  internal const string[] CLOSE_BUTTON_STRINGS = { N_("Close"), N_("Close the window") };
+
   private const GLib.ActionEntry[] ACTION_ENTRIES = {
     { "cancel", cancel_action },
     { "new-contact", new_contact },
