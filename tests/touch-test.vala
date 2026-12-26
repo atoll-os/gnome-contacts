@@ -21,6 +21,15 @@ void main (string[] args) {
     error ("Couldn't register an app: %s", e.message);
   }
 
+  // In a Mutter of its own, see meson.build
+  if (Environment.get_variable ("CONTACTS_TEST_FINGER") != null) {
+    Gtk.init ();
+    Adw.init ();
+    Test.add_func ("/finger/swipe-and-tap", Contacts.TouchTests.swipe_and_tap);
+    Test.run ();
+    return;
+  }
+
   Test.add_func ("/touch/with-number", Contacts.TouchTests.with_number);
   Test.add_func ("/touch/without-number", Contacts.TouchTests.without_number);
   Test.add_func ("/touch/no-contact", Contacts.TouchTests.no_contact);
@@ -658,6 +667,59 @@ namespace Contacts.TouchTests {
     focus = window.get_focus ();
     assert_false (focus != null && focus.is_ancestor (search));
     window.destroy ();
+  }
+
+  // With a real finger. A swipe to a side without an action is no tap: it
+  // opened the contact.
+  private void swipe_and_tap () {
+    Finger finger;
+    try {
+      finger = new Finger ();
+    } catch (Error e) {
+      // It needs PipeWire
+      Test.skip ("No virtual touchscreen: " + e.message);
+      return;
+    }
+
+    try {
+      Contacts.Store contacts;
+      var window = create_main_window (new OperationList (), out contacts);
+      // Mutter has to have placed the window first, else no touch arrives
+      for (int i = 0; i < 100 && !window.is_active; i++)
+        wait (50);
+      assert_true (window.is_active);
+      wait (300);
+      window.fullscreen ();
+      for (int i = 0; i < 100 && !window.fullscreened; i++)
+        wait (50);
+      wait (500);
+      n_removed = 0;
+
+      // A contact without a number has nothing to the right
+      Graphene.Point middle;
+      var name = find_name (find_child<Gtk.ListView> (window));
+      assert_true (name.compute_point (window, { 10, name.get_height () / 2 }, out middle));
+      finger.swipe (middle.x, middle.y, 180);
+      assert_true (window.state == UiState.NORMAL);
+      assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 3);
+
+      // The finger does reach the row
+      finger.tap (middle.x, middle.y);
+      assert_true (window.state == UiState.SHOWING);
+      assert_false (window.get_focus () is Gtk.Label);
+      find_child<Adw.NavigationSplitView> (window).show_content = false;
+      wait (800);
+
+      finger.swipe (middle.x + 150, middle.y, -200);
+      assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 2);
+      assert_true (window.state == UiState.NORMAL);
+      find_undo (window).clicked ();
+      wait (500);
+      assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 3);
+      window.destroy ();
+    } catch (Error e) {
+      error ("The finger is gone: %s", e.message);
+    }
   }
 
   private void delete_first (MainWindow window, Contacts.Store contacts) {
