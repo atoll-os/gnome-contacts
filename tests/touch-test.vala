@@ -36,6 +36,7 @@ void main (string[] args) {
     Test.add_func ("/touch/menu-is-a-sheet", Contacts.TouchTests.menu_is_a_sheet);
     Test.add_func ("/touch/letter-at-the-top", Contacts.TouchTests.letter_at_the_top);
     Test.add_func ("/touch/jump-to-letter", Contacts.TouchTests.jump_to_letter);
+    Test.add_func ("/touch/no-text-cursor", Contacts.TouchTests.no_text_cursor);
     Test.add_func ("/touch/toast-with-large-text", Contacts.TouchTests.toast_with_large_text);
     Test.add_func ("/touch/large-buttons", Contacts.TouchTests.large_buttons);
     Test.add_func ("/touch/undo-two-deletions", Contacts.TouchTests.undo_two_deletions);
@@ -593,6 +594,38 @@ namespace Contacts.TouchTests {
     // A mouse needs none of this
     window = create_main_window (new OperationList (), out contacts, 900);
     assert_null (find_with_class (window, "priel-touch"));
+    window.destroy ();
+  }
+
+  // The name of a contact can be selected. With the focus in it, there was a
+  // text cursor in front of it.
+  private void no_text_cursor () {
+    Contacts.Store contacts;
+    var window = create_main_window (new OperationList (), out contacts);
+    var changes = new Gee.HashMultiMap<Individual?, Individual?> ();
+    changes.set (null, create_individual ("+49 30 23125 001", "Dora Test"));
+    contacts.aggregator.individuals_changed_detailed (changes);
+    wait (300);
+
+    var view = find_child<Gtk.ListView> (window);
+    // Without a number, and with one
+    foreach (var position in new uint[] { 0, 3 }) {
+      view.activate_action_variant ("list.select-item", new Variant ("(ubb)", position, false, false));
+      // Nor while the page slides in
+      for (int i = 0; i < 80; i++) {
+        assert_false (window.get_focus () is Gtk.Label);
+        wait (10);
+      }
+      assert_true (window.state == UiState.SHOWING);
+      var focus = window.get_focus ();
+      Test.message ("Focus: %s", focus != null ? focus.get_type ().name () : "none");
+      // A number is there to be called
+      if (position == 3)
+        assert_cmpstr (((Gtk.Button) focus).action_name, CompareOperator.EQ, "win.call-contact");
+      window.activate_action_variant ("navigation.pop", null);
+      find_child<Adw.NavigationSplitView> (window).show_content = false;
+      wait (800);
+    }
     window.destroy ();
   }
 

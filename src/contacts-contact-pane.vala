@@ -97,6 +97,9 @@ public class Contacts.ContactPane : Adw.Bin {
     remove_contact_sheet ();
     var contacts_sheet = new ContactSheet (contact);
     contacts_sheet.hexpand = true;
+    // The page of a narrow window gives the focus to the first widget that
+    // takes it, and in the name that is a text cursor
+    contacts_sheet.name_focusable = !this.narrow;
     this.sheet = contacts_sheet;
     this.contact_sheet_clamp.set_child (this.sheet);
     this.stack.set_visible_child_name ("contact-sheet-page");
@@ -131,9 +134,18 @@ public class Contacts.ContactPane : Adw.Bin {
     this.sheet = null;
   }
 
-  public void focus_reach_bar () {
-    if (this.reach_bar != null)
-      this.reach_bar.child_focus (Gtk.DirectionType.TAB_FORWARD);
+  /**
+   * Gives the focus to the first button to call or write, or returns false if
+   * there is none.
+   */
+  public bool focus_reach_bar () {
+    if (this.sheet == null)
+      return false;
+
+    var focused = this.reach_bar != null &&
+                  this.reach_bar.child_focus (Gtk.DirectionType.TAB_FORWARD);
+    this.sheet.name_focusable = true;
+    return focused;
   }
 
   private void unparent_reach_bar () {

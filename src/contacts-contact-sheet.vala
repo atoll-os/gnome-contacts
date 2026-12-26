@@ -14,6 +14,13 @@ using Folks;
 public class Contacts.ContactSheet : Gtk.Widget {
 
   private unowned Gtk.Box header;
+  private unowned Gtk.Label name_label;
+
+  /** Whether the name can have the focus, to select a part of it with the keys */
+  public bool name_focusable {
+    get { return this.name_label.focusable; }
+    set { this.name_label.focusable = value; }
+  }
 
   construct {
     var box_layout = new Gtk.BoxLayout (Gtk.Orientation.VERTICAL);
@@ -168,6 +175,7 @@ public class Contacts.ContactSheet : Gtk.Widget {
     name_label.selectable = true;
     name_label.add_css_class ("title-1");
     header.append (name_label);
+    this.name_label = name_label;
 
     return header;
   }

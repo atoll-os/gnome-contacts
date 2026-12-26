@@ -213,10 +213,15 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.content_box.bind_property ("collapsed", this.contact_pane, "narrow", BindingFlags.SYNC_CREATE);
     this.contact_pane_toolbar.set_content (this.contact_pane);
     // The page of a narrow window takes the focus when it has slid in
-    this.contact_pane_page.shown.connect (() => {
-      if (this.content_box.collapsed && this.state == UiState.SHOWING)
-        this.contact_pane.focus_reach_bar ();
-    });
+    this.contact_pane_page.shown.connect (focus_contact);
+  }
+
+  // In a narrow window the focus is on what to do with the contact, not in its
+  // name, where it would be a text cursor
+  private void focus_contact () {
+    if (this.content_box.collapsed && this.state == UiState.SHOWING &&
+        !this.contact_pane.focus_reach_bar ())
+      this.contact_sheet_buttons.child_focus (Gtk.DirectionType.TAB_FORWARD);
   }
 
   /**
@@ -456,6 +461,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
       this.state = UiState.SHOWING;
     }
     this.contact_pane.stop_editing (false);
+    focus_contact ();
     this.contacts_list.scroll_to_selected ();
 
     this.contact_pane_page.title = _("Select a Contact");
@@ -487,6 +493,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
       this.state = UiState.SHOWING;
     }
     this.contact_pane.stop_editing (true);
+    focus_contact ();
     this.contacts_list.scroll_to_selected ();
 
     this.contact_pane_page.title = _("Select a Contact");
@@ -635,9 +642,10 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   }
 
   private void show_contact (Folks.Individual? selected) {
+      // This is a page that slides in, or one with another contact. The state
+      // brings it in, so that it's known when the page is there.
+      var was_shown = this.content_box.show_content;
       this.contact_pane.show_contact (selected);
-      if (selected != null)
-        this.content_box.show_content = true;
 
       // clearing right_header
       this.contact_pane_page.title = _("Select a Contact");
@@ -646,6 +654,8 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
         update_favorite_actions (selected.is_favourite);
       }
       this.state = selected != null ? UiState.SHOWING : UiState.NORMAL;
+      if (was_shown)
+        focus_contact ();
   }
 
   private void link_marked_contacts (GLib.SimpleAction action, GLib.Variant? parameter) {
