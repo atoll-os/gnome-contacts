@@ -120,16 +120,10 @@
   min-height: 36px;
 }
 
-/* The sections of the list, and the dialog to jump to one of them */
+/* The sections of the list */
 .contact-list header button {
   padding: 0 6px;
   min-height: 36px;
-}
-
-.contacts-letter-button {
-  padding: 5px;
-  min-width: 38px;
-  min-height: 38px;
 }
 
 /* Three words side by side, in the width of a phone */
@@ -141,35 +135,6 @@
 /* Above the search and the buttons at the bottom of a narrow window */
 toastoverlay.narrow > toast {
   margin-bottom: 64px;
-}
-
-/* A phone's header bar: 44 px to touch, 34 px to see. The border is a part of
- * the button, but not painted. The same in all of Atoll's apps, until Priel has
- * it (https://github.com/atoll-os/priel/issues/50). */
-window.narrow headerbar button {
-  min-height: 34px;
-  padding-top: 0;
-  padding-bottom: 0;
-  border: 5px solid transparent;
-  border-radius: 14px;
-  background-clip: padding-box;
-  margin: -5px -3px;
-  outline-offset: -7px;
-}
-
-window.narrow headerbar button.image-button,
-window.narrow headerbar menubutton > button {
-  min-width: 34px;
-  padding: 0;
-}
-
-/* The rest is padding: as a least width it would make the circle in a sheet as
- * large as the button */
-window.narrow headerbar windowcontrols > button.image-button {
-  min-width: 24px;
-  min-height: 24px;
-  padding: 10px;
-  border: none;
 }
 
 /* Search and add, at the bottom */

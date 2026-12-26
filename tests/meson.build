@@ -17,27 +17,51 @@ foreach _test : test_names
 endforeach
 
 if priel_dep.found()
+  touch_test = executable('touch-test',
+    contacts_sources,
+    'finger.vala',
+    'touch-test.vala',
+    include_directories: config_h_dir,
+    vala_args: contacts_vala_args,
+    c_args: contacts_c_args,
+    dependencies: contacts_ui_deps,
+  )
+  touch_test_env = {
+    'XDG_DATA_HOME': meson.current_build_dir() / 'touch-test-data',
+    'XDG_CONFIG_HOME': meson.current_build_dir() / 'touch-test-data',
+    'GSETTINGS_BACKEND': 'memory',
+    # Not the address books of who runs the tests
+    'FOLKS_BACKENDS_ALLOWED': 'key-file',
+    'FOLKS_PRIMARY_STORE': 'key-file',
+    'GSETTINGS_SCHEMA_DIR': meson.project_build_root() / 'src',
+  }
+
   test('touch-test',
-    executable('touch-test',
-      contacts_sources,
-      'touch-test.vala',
-      include_directories: config_h_dir,
-      vala_args: contacts_vala_args,
-      c_args: contacts_c_args,
-      dependencies: contacts_ui_deps,
-    ),
+    touch_test,
     depends: compiled,
     suite: 'src',
     # Toasts stay for 5 seconds
     timeout: 90,
-    env: {
-      'XDG_DATA_HOME': meson.current_build_dir() / 'touch-test-data',
-      'XDG_CONFIG_HOME': meson.current_build_dir() / 'touch-test-data',
-      'GSETTINGS_BACKEND': 'memory',
-      # Not the address books of who runs the tests
-      'FOLKS_BACKENDS_ALLOWED': 'key-file',
-      'FOLKS_PRIMARY_STORE': 'key-file',
-      'GSETTINGS_SCHEMA_DIR': meson.project_build_root() / 'src',
-    },
+    env: touch_test_env,
   )
+
+  # The same program with a virtual touchscreen: a Mutter of its own that shows
+  # nothing, on a bus of its own
+  mutter = find_program('mutter', required: false)
+  dbus_run_session = find_program('dbus-run-session', required: false)
+  if mutter.found() and dbus_run_session.found()
+    test('finger-test',
+      dbus_run_session,
+      args: [
+        '--', mutter, '--headless', '--virtual-monitor', '360x780', '--wayland', '--no-x11',
+        '--', touch_test,
+      ],
+      depends: [compiled, touch_test],
+      suite: 'src',
+      env: touch_test_env + {
+        'CONTACTS_TEST_FINGER': '1',
+        'GDK_BACKEND': 'wayland',
+      },
+    )
+  endif
 endif

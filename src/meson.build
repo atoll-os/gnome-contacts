@@ -103,7 +103,6 @@ contacts_vala_sources = files(
   'contacts-crop-dialog.vala',
   'contacts-editable-avatar.vala',
   'contacts-import-dialog.vala',
-  'contacts-letter-dialog.vala',
   'contacts-link-suggestion-grid.vala',
   'contacts-main-window.vala',
   'contacts-menu-sheet.vala',

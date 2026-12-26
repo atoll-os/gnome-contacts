@@ -21,6 +21,15 @@ void main (string[] args) {
     error ("Couldn't register an app: %s", e.message);
   }
 
+  // In a Mutter of its own, see meson.build
+  if (Environment.get_variable ("CONTACTS_TEST_FINGER") != null) {
+    Gtk.init ();
+    Adw.init ();
+    Test.add_func ("/finger/swipe-and-tap", Contacts.TouchTests.swipe_and_tap);
+    Test.run ();
+    return;
+  }
+
   Test.add_func ("/touch/with-number", Contacts.TouchTests.with_number);
   Test.add_func ("/touch/without-number", Contacts.TouchTests.without_number);
   Test.add_func ("/touch/no-contact", Contacts.TouchTests.no_contact);
@@ -35,6 +44,9 @@ void main (string[] args) {
     Test.add_func ("/touch/menu-keeps-contact", Contacts.TouchTests.menu_keeps_contact);
     Test.add_func ("/touch/menu-is-a-sheet", Contacts.TouchTests.menu_is_a_sheet);
     Test.add_func ("/touch/letter-at-the-top", Contacts.TouchTests.letter_at_the_top);
+    Test.add_func ("/touch/jump-to-letter", Contacts.TouchTests.jump_to_letter);
+    Test.add_func ("/touch/no-text-cursor", Contacts.TouchTests.no_text_cursor);
+    Test.add_func ("/touch/no-search-after-delete", Contacts.TouchTests.no_search_after_delete);
     Test.add_func ("/touch/toast-with-large-text", Contacts.TouchTests.toast_with_large_text);
     Test.add_func ("/touch/large-buttons", Contacts.TouchTests.large_buttons);
     Test.add_func ("/touch/undo-two-deletions", Contacts.TouchTests.undo_two_deletions);
@@ -453,9 +465,59 @@ namespace Contacts.TouchTests {
     window.destroy ();
   }
 
+  private Gtk.Button? find_button (Gtk.Widget widget, string text) {
+    for (unowned var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+      var button = child as Gtk.Button;
+      if (button != null && button.get_mapped ()) {
+        var label = find_child<Gtk.Label> (button);
+        if (label != null && label.label == text)
+          return button;
+      }
+      button = find_button (child, text);
+      if (button != null)
+        return button;
+    }
+    return null;
+  }
+
+  // The title of a section opens a sheet with all of them, and a key there
+  // goes to its section
+  private void jump_to_letter () {
+    var contacts = new Contacts.Store (new GLib.Settings ("org.gnome.Contacts"), new SimpleQuery ("", {}));
+    var list = new ContactList (contacts, new ContactSelectionModel (contacts.individuals));
+    var window = new Adw.Window ();
+    window.set_default_size (360, 600);
+    window.content = list;
+    window.present ();
+    for (var letter = 'A'; letter <= 'Z'; letter++) {
+      if (letter == 'Q')
+        continue;
+      add_contact (contacts, "%c Test".printf ((char) letter));
+      add_contact (contacts, "%c Invented".printf ((char) letter));
+    }
+    wait (500);
+
+    find_button (list, "A").clicked ();
+    wait (500);
+    var sheet = window.visible_dialog;
+    assert_true (sheet is Priel.SectionSheet);
+    assert_null (find_button (sheet, "Q"));
+    find_button (sheet, "M").clicked ();
+    wait (1000);
+    assert_null (window.visible_dialog);
+
+    // What can be seen at the top is the title of the section
+    unowned var top = list.pick (24, 18, Gtk.PickFlags.DEFAULT);
+    while (top != null && !(top is Gtk.Button))
+      top = top.get_parent ();
+    assert_nonnull (top);
+    assert_cmpstr (find_child<Gtk.Label> (top).label, CompareOperator.EQ, "M");
+    window.destroy ();
+  }
+
   private App? app = null;
 
-  private MainWindow create_main_window (OperationList operations, out Contacts.Store contacts) {
+  private MainWindow create_main_window (OperationList operations, out Contacts.Store contacts, int width = 360) {
     if (app == null) {
       app = new App ();
       app.flags |= ApplicationFlags.NON_UNIQUE;
@@ -466,9 +528,9 @@ namespace Contacts.TouchTests {
       }
     }
     var settings = new Contacts.Settings (app);
-    contacts = new Contacts.Store (settings, new SimpleQuery ("", {}));
+    contacts = new Contacts.Store (settings, new SimpleQuery ("", Query.MATCH_FIELDS_NAMES));
     var window = new MainWindow (settings, operations, app, contacts);
-    window.set_default_size (360, 700);
+    window.set_default_size (width, 700);
     foreach (unowned var name in new string[] { "Ada Test", "Bert Test", "Cleo Test" })
       add_contact (contacts, name);
     window.show_contact_list ();
@@ -526,8 +588,138 @@ namespace Contacts.TouchTests {
     assert_cmpuint (check_buttons (header), CompareOperator.GE, 2);
     // As in the other apps
     assert_cmpint (header.get_height (), CompareOperator.LE, 47);
-    assert_cmpuint (check_buttons (find_with_class (window, "contacts-bottom-bar")), CompareOperator.GE, 1);
+    var bottom_bar = find_with_class (window, "contacts-bottom-bar");
+    assert_cmpuint (check_buttons (bottom_bar), CompareOperator.GE, 1);
+    // The one button for something new, as in the calendar
+    assert_nonnull (find_with_class (bottom_bar, "suggested-action"));
+
+    // A dialog is not inside of what makes the buttons large
+    var individual = (Individual) contacts.individuals.get_item (0);
+    window.activate_action ("show-qr-code-of", new Variant.string (individual.id));
+    wait (500);
+    assert_cmpuint (check_buttons (find_header (window.visible_dialog)), CompareOperator.GE, 1);
+    window.visible_dialog.force_close ();
     window.destroy ();
+
+    // A mouse needs none of this
+    window = create_main_window (new OperationList (), out contacts, 900);
+    assert_null (find_with_class (window, "priel-touch"));
+    window.destroy ();
+  }
+
+  // The name of a contact can be selected. With the focus in it, there was a
+  // text cursor in front of it.
+  private void no_text_cursor () {
+    Contacts.Store contacts;
+    var window = create_main_window (new OperationList (), out contacts);
+    var changes = new Gee.HashMultiMap<Individual?, Individual?> ();
+    changes.set (null, create_individual ("+49 30 23125 001", "Dora Test"));
+    contacts.aggregator.individuals_changed_detailed (changes);
+    wait (300);
+
+    var view = find_child<Gtk.ListView> (window);
+    // Without a number, and with one
+    foreach (var position in new uint[] { 0, 3 }) {
+      view.activate_action_variant ("list.select-item", new Variant ("(ubb)", position, false, false));
+      // Nor while the page slides in
+      for (int i = 0; i < 80; i++) {
+        assert_false (window.get_focus () is Gtk.Label);
+        wait (10);
+      }
+      assert_true (window.state == UiState.SHOWING);
+      var focus = window.get_focus ();
+      Test.message ("Focus: %s", focus != null ? focus.get_type ().name () : "none");
+      // A number is there to be called
+      if (position == 3)
+        assert_cmpstr (((Gtk.Button) focus).action_name, CompareOperator.EQ, "win.call-contact");
+      window.activate_action_variant ("navigation.pop", null);
+      find_child<Adw.NavigationSplitView> (window).show_content = false;
+      wait (800);
+    }
+    window.destroy ();
+  }
+
+  // The last result goes away, and its focus does not go to the search: that
+  // would open the on-screen keyboard
+  private void no_search_after_delete () {
+    Contacts.Store contacts;
+    var window = create_main_window (new OperationList (), out contacts);
+    var search = find_child<Gtk.SearchEntry> (window);
+    search.text = "Bert";
+    wait (800);
+    assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 1);
+
+    var row = find_child<Gtk.ListView> (window).get_first_child ();
+    while (row.css_name != "row")
+      row = row.get_next_sibling ();
+    assert_true (row.grab_focus ());
+    delete_first (window, contacts);
+    wait (800);
+    assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 0);
+    var focus = window.get_focus ();
+    assert_nonnull (focus);
+    assert_false (focus.is_ancestor (search));
+
+    // Nor when it comes back
+    find_undo (window).clicked ();
+    wait (800);
+    assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 1);
+    focus = window.get_focus ();
+    assert_false (focus != null && focus.is_ancestor (search));
+    window.destroy ();
+  }
+
+  // With a real finger. A swipe to a side without an action is no tap: it
+  // opened the contact.
+  private void swipe_and_tap () {
+    Finger finger;
+    try {
+      finger = new Finger ();
+    } catch (Error e) {
+      // It needs PipeWire
+      Test.skip ("No virtual touchscreen: " + e.message);
+      return;
+    }
+
+    try {
+      Contacts.Store contacts;
+      var window = create_main_window (new OperationList (), out contacts);
+      // Mutter has to have placed the window first, else no touch arrives
+      for (int i = 0; i < 100 && !window.is_active; i++)
+        wait (50);
+      assert_true (window.is_active);
+      wait (300);
+      window.fullscreen ();
+      for (int i = 0; i < 100 && !window.fullscreened; i++)
+        wait (50);
+      wait (500);
+      n_removed = 0;
+
+      // A contact without a number has nothing to the right
+      Graphene.Point middle;
+      var name = find_name (find_child<Gtk.ListView> (window));
+      assert_true (name.compute_point (window, { 10, name.get_height () / 2 }, out middle));
+      finger.swipe (middle.x, middle.y, 180);
+      assert_true (window.state == UiState.NORMAL);
+      assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 3);
+
+      // The finger does reach the row
+      finger.tap (middle.x, middle.y);
+      assert_true (window.state == UiState.SHOWING);
+      assert_false (window.get_focus () is Gtk.Label);
+      find_child<Adw.NavigationSplitView> (window).show_content = false;
+      wait (800);
+
+      finger.swipe (middle.x + 150, middle.y, -200);
+      assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 2);
+      assert_true (window.state == UiState.NORMAL);
+      find_undo (window).clicked ();
+      wait (500);
+      assert_cmpuint (contacts.individuals.get_n_items (), CompareOperator.EQ, 3);
+      window.destroy ();
+    } catch (Error e) {
+      error ("The finger is gone: %s", e.message);
+    }
   }
 
   private void delete_first (MainWindow window, Contacts.Store contacts) {

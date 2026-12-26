@@ -131,6 +131,11 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
 
   Adw.ToastOverlay toast_overlay {
     Adw.NavigationSplitView content_box {
+      /* Header bar buttons for a finger. The window takes it away when it is wide */
+      styles [
+        "priel-touch",
+      ]
+
       sidebar-width-fraction: 0.3;
       min-sidebar-width: 260;
       max-sidebar-width: 360;
@@ -252,10 +257,17 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
               };
             }
 
-            Adw.StatusPage no_results_page {
-              icon-name: "system-search-symbolic";
-              title: _("No Results Found");
-              description: _("Try a different search");
+            /* When the last result goes away, its focus goes here. A status page
+               would hand it on to its children */
+            Box no_results_page {
+              focusable: true;
+
+              Adw.StatusPage {
+                hexpand: true;
+                icon-name: "system-search-symbolic";
+                title: _("No Results Found");
+                description: _("Try a different search");
+              }
             }
           }
 
@@ -277,6 +289,10 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
               tooltip-text: _("Add New Contact");
               icon-name: "list-add-symbolic";
               action-name: "win.new-contact";
+
+              styles [
+                "suggested-action",
+              ]
             }
           }
 

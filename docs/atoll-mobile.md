@@ -27,8 +27,8 @@ Also: the page opens with the name selected, and the list opens with its first h
 | The main menu and the contact's menu are a sheet in a narrow window, without "Keyboard Shortcuts" | `PrielMenuSheet` | - | popover in a wide window |
 | Long press opens a context menu: Call, Message, E-mail, Favorite, QR code, Select, Delete | `PrielContextBin` | contact page and its menu; Select button | right click, Menu key |
 | Sections by letter, favorites first; the header stays while its rows pass | GTK; staying: `PrielPinnedHeader` | - | the same |
-| Tap a letter to choose another from a sheet with 48 px keys | libadwaita | search, scrolling | click, or Tab and Enter |
-| Search and "+" at the bottom edge while the window is narrow | libadwaita | Ctrl+F, Ctrl+N, typing | at the top, as before |
+| Tap a letter to choose another from a sheet with 48 px keys | `PrielSectionSheet` | search, scrolling | click, or Tab and Enter |
+| Search and a blue "+" at the bottom edge while the window is narrow | libadwaita | Ctrl+F, Ctrl+N, typing | at the top, as before |
 | Pull down to sync the online address books | `PrielRefreshView` | "Sync Address Books" in the menu, F5, Ctrl+R | menu and keys |
 | The editor asks for the number before the e-mail, starts in the name, and shows a label only for a field with content | libadwaita | - | the same |
 | A page that says what to do when there is nothing | libadwaita | - | the same |
@@ -42,8 +42,9 @@ Contacts that are deleted while the toast shows share it: it counts them, starts
 them back. Closing the window ends the wait: what is still waiting is deleted before the app ends, what was brought back
 stays. If the app is killed while the toast shows, the contacts are still there.
 
-Without Priel (`-Dpriel=disabled`) the list has no swipe, no pull and no staying header, and a long press or right
-click starts a selection as in 51.0. Everything else is there.
+Without Priel (`-Dpriel=disabled`) the list has no swipe, no pull, no staying header and no jump to a letter, the
+buttons in the header bar have their usual size, and a long press or right click starts a selection as in 51.0.
+Everything else is there.
 
 ## Left out
 

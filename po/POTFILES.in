@@ -28,7 +28,6 @@ src/contacts-editable-avatar.vala
 src/contacts-esd-setup.vala
 src/contacts-im-service.vala
 src/contacts-import-dialog.vala
-src/contacts-letter-dialog.vala
 src/contacts-link-operation.vala
 src/contacts-link-suggestion-grid.vala
 src/contacts-main-window.vala

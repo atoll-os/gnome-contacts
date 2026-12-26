@@ -152,6 +152,20 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     MenuSheet.use_when_collapsed (this.contact_hamburger_menu_button, _("Contact Menu"), this.content_box);
     restore_window_state ();
 
+#if HAVE_PRIEL
+    // No header bar buttons for a finger in a wide window. In a UI file the
+    // value for this can't be a list of classes
+    var wide = new Adw.Breakpoint (Adw.BreakpointCondition.parse ("min-width: 600sp"));
+    wide.add_setter (this.content_box, "css-classes", new string[] { "wide" });
+    add_breakpoint (wide);
+
+    // A dialog is beside the widget with the class for a finger
+    this.notify["visible-dialog"].connect (() => {
+      if (this.visible_dialog != null && this.content_box.collapsed)
+        this.visible_dialog.add_css_class ("priel-touch");
+    });
+#endif
+
     // Make sure we notify in the UI when this is an unstable development build
     if (Config.PROFILE == "development")
         this.add_css_class ("devel");
@@ -199,10 +213,15 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     this.content_box.bind_property ("collapsed", this.contact_pane, "narrow", BindingFlags.SYNC_CREATE);
     this.contact_pane_toolbar.set_content (this.contact_pane);
     // The page of a narrow window takes the focus when it has slid in
-    this.contact_pane_page.shown.connect (() => {
-      if (this.content_box.collapsed && this.state == UiState.SHOWING)
-        this.contact_pane.focus_reach_bar ();
-    });
+    this.contact_pane_page.shown.connect (focus_contact);
+  }
+
+  // In a narrow window the focus is on what to do with the contact, not in its
+  // name, where it would be a text cursor
+  private void focus_contact () {
+    if (this.content_box.collapsed && this.state == UiState.SHOWING &&
+        !this.contact_pane.focus_reach_bar ())
+      this.contact_sheet_buttons.child_focus (Gtk.DirectionType.TAB_FORWARD);
   }
 
   /**
@@ -225,11 +244,25 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
       return;
 
     if (this.store.individuals.get_n_items () > 0)
-      this.list_pane_stack.visible_child = this.list_pane;
+      show_list_page (this.list_pane);
     else if (this.filter_entry.text != "")
-      this.list_pane_stack.visible_child = this.no_results_page;
+      show_list_page (this.no_results_page);
     else if (this.store.aggregator.is_quiescent) // Else there may be more to come
-      this.list_pane_stack.visible_child = this.empty_page;
+      show_list_page (this.empty_page);
+  }
+
+  private void show_list_page (Gtk.Widget page) {
+    if (page == this.list_pane_stack.visible_child)
+      return;
+
+    // The last row may have the focus, and be out of the list by now. GTK would
+    // give it to the search then, and that opens the on-screen keyboard.
+    unowned var focus = get_focus ();
+    var take_focus = focus != null &&
+        (focus.is_ancestor (this.list_pane_stack) || !focus.is_ancestor (this));
+    this.list_pane_stack.visible_child = page;
+    if (take_focus && !page.grab_focus ())
+      page.child_focus (Gtk.DirectionType.TAB_FORWARD);
   }
 
   private void on_marked_contacts_changed (Gtk.SelectionModel marked,
@@ -442,6 +475,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
       this.state = UiState.SHOWING;
     }
     this.contact_pane.stop_editing (false);
+    focus_contact ();
     this.contacts_list.scroll_to_selected ();
 
     this.contact_pane_page.title = _("Select a Contact");
@@ -473,6 +507,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
       this.state = UiState.SHOWING;
     }
     this.contact_pane.stop_editing (true);
+    focus_contact ();
     this.contacts_list.scroll_to_selected ();
 
     this.contact_pane_page.title = _("Select a Contact");
@@ -534,7 +569,7 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   private void on_collapsed () {
     show_editor_title ();
     place_search_and_add ();
-    // Buttons for a finger, and a toast has its place above the bottom bar
+    // The search has a finger's size, and a toast has its place above it
     if (this.content_box.collapsed) {
       this.add_css_class ("narrow");
       this.toast_overlay.add_css_class ("narrow");
@@ -621,9 +656,10 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
   }
 
   private void show_contact (Folks.Individual? selected) {
+      // This is a page that slides in, or one with another contact. The state
+      // brings it in, so that it's known when the page is there.
+      var was_shown = this.content_box.show_content;
       this.contact_pane.show_contact (selected);
-      if (selected != null)
-        this.content_box.show_content = true;
 
       // clearing right_header
       this.contact_pane_page.title = _("Select a Contact");
@@ -632,6 +668,8 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
         update_favorite_actions (selected.is_favourite);
       }
       this.state = selected != null ? UiState.SHOWING : UiState.NORMAL;
+      if (was_shown)
+        focus_contact ();
   }
 
   private void link_marked_contacts (GLib.SimpleAction action, GLib.Variant? parameter) {
