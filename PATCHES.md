@@ -33,7 +33,7 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | selection: Nothing is selected at the start | Atoll | no | carried |
 | app: Save a number for another app | Atoll | no | carried |
 | contact-editor: Start in the name at once, too | Atoll | no | carried |
-| contact-list: Keep the right letter at the top | Atoll | yes | carried until [priel#44](https://github.com/atoll-os/priel/issues/44) is solved |
+| contact-list: Keep the right letter at the top | Atoll | yes | its workaround went with Priel 0.0.9, its test stays |
 | Menus as a sheet in a narrow window | Atoll | yes | carried |
 | contact-list: Swipe to delete, with undo | Atoll | yes | carried |
 | main-window: Undo above the bottom bar | Atoll | no | carried |
@@ -44,9 +44,16 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | app: Stay until everything is deleted | Atoll | no | carried |
 | Update German translation (third time) | Atoll | no | carried |
 | docs: How contacts are deleted | Atoll | no | stays here |
-| style: Buttons for a finger | Atoll | no | carried until [priel#50](https://github.com/atoll-os/priel/issues/50) is solved |
+| style: Buttons for a finger | Atoll | no | replaced by "Header buttons from Priel" |
 | main-window: "Save" in every language | Atoll | no | carried |
 | main-window: One word in the toast at large text | Atoll | no | carried |
+| contact-list: Jump with Priel's section sheet | Atoll | yes | carried |
+| Header buttons from Priel | Atoll | yes | carried |
+| main-window: The add button stands out | Atoll | no | carried |
+| No text cursor in the name of a contact | Atoll | no | carried |
+| main-window: Keep the keyboard closed | Atoll | no | carried |
+| tests: Swipe with a finger | Atoll | yes | carried |
+| docs: Priel 0.0.9 | Atoll | no | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
@@ -55,3 +62,5 @@ Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
 (`basic-test`) and, with Priel, what a swipe and the menu of a row offer, that no swipe calls,
 that both stay with the contact that was touched, that "Undo" works as long as it can be seen, and
 that the title at the top belongs to the contacts under it (`touch-test`, partly only with a display).
+`finger-test` swipes and taps on a virtual touchscreen. It needs `mutter`, `dbus-run-session` and a running
+PipeWire, and is skipped without PipeWire.

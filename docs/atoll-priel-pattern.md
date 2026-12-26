@@ -19,7 +19,7 @@ Then the app without Priel is a complete app, and each commit can be offered ups
 option('priel', type: 'feature', value: 'auto',
 ```
 
-`meson.build`: `priel_dep = dependency('priel-0', version: '>= 0.0.3', required: get_option('priel'))`. In
+`meson.build`: `priel_dep = dependency('priel-0', version: '>= 0.0.9', required: get_option('priel'))`. In
 Vala add `-D HAVE_PRIEL` to the arguments and use `#if HAVE_PRIEL`; in C a `config.h` entry does it. A package passes
 `-Dpriel=enabled`: with `auto` a missing build dependency would drop the touch parts silently.
 
@@ -29,7 +29,7 @@ with Priel), and the list only makes one per row and tells it whom the row shows
 ## Vala
 
 Priel installs its bindings (`priel-0.vapi`, `priel-0.deps`) since 0.0.3. Meson passes `--pkg priel-0` for the
-dependency by itself, so the target only needs `priel_dep`. Ask for `version: '>= 0.0.3'`: an older Priel is found too,
+dependency by itself, so the target only needs `priel_dep`. Ask for at least that version: an older Priel is found too,
 and valac then says "Package `priel-0' not found".
 
 ## Widgets
@@ -39,8 +39,19 @@ and valac then says "Package `priel-0' not found".
 | Swipe and menu on a row | `PrielContextBin` > `PrielSwipeBin` > row, as the child of the list item | give the list the class `flush-rows` |
 | Menu of a row | `menu-model` when the row is bound, again in `setup-menu` | an empty model means no gesture: `setup-menu` is then never emitted. For "no menu" set an empty `GMenu`, not `null` |
 | Swipe actions | new `PrielSwipeAction` objects in bind; `null` when the row cannot do it, and in a selection mode | a later change of the item (a number arrives) has to set them again |
+| Jump to a section | `PrielSectionSheet`, made and presented when a header is tapped | it takes the `PrielPinnedHeader` and a `GtkExpression` for the text of a key; it scrolls and moves the focus itself |
+| Buttons in the header bar | the class `priel-touch` on the `AdwNavigationSplitView` | see below |
 | Staying header | `GtkScrolledWindow` > `PrielPinnedHeader` > `GtkListView` | a button in the header works in the staying one as well |
 | Pull to refresh | `PrielRefreshView` > `GtkScrolledWindow` | `refresh-requested` activates the action that the menu and the keys use; `enabled` only while there is something to fetch; `refreshing` follows the work |
+
+### Buttons for a finger
+
+`priel-touch` makes the buttons of all header bars below a widget 44 px large and leaves their looks alone.
+
+- The widget must have no class of its own, since a breakpoint for `min-width: 600sp` replaces them all by `wide`.
+- Blueprint has no value for a list of classes in a setter. Make that breakpoint in code.
+- Call `Priel.init ()` in `startup`, or the first window has no style for it.
+- A dialog is not below that widget. Contacts gives the class to `visible-dialog` in a narrow window.
 
 ### The right item
 
@@ -68,7 +79,7 @@ Rules that held:
 
 ## Building blocks to share
 
-These need no Priel and are written to be copied: the letter dialog (`contacts-letter-dialog.vala`), the bar with two
+These need no Priel and are written to be copied: the bar with two
 to four labelled buttons (`ReachBar` in `contacts-reach.vala`), and the search and "+" that move to the bottom edge
 with a breakpoint (`contacts-main-window.blp`). When a second app needs one of them, it belongs in Priel.
 
@@ -80,6 +91,8 @@ with a breakpoint (`contacts-main-window.blp`). When a second app needs one of t
 - An app that opens a URI scheme needs a handler: the test registers one in an `XDG_DATA_HOME` of its own.
 - See it: the installed build in a `debian:sid` container under Xvfb, at 360x780 with `GDK_SCALE=2`, light and dark,
   with invented data and a `HOME` of its own for every run.
+- A real swipe: `finger-test` runs `touch-test` in `mutter --headless` and has a virtual touchscreen
+  (`tests/finger.vala`). Wait until the window is active before it goes fullscreen, or no touch arrives.
 - Swipe and pull with a mouse there: preload a library that wraps `priel_swipe_bin_new ()` and
   `priel_refresh_view_new ()` and sets `allow-mouse-drag`. Many wheel steps up at the top count as a pull.
 - Large text: `gtk-font-name=Adwaita Sans 16` in `settings.ini`. `gtk-xft-dpi` does nothing under Xvfb.
