@@ -28,7 +28,7 @@ public class Contacts.ContactList : Adw.Bin {
 
   private uint top_callback = 0;
 #if HAVE_PRIEL
-  private uint renew_headers_id = 0;
+  private unowned Priel.PinnedHeader pinned_header;
 #endif
 
   construct {
@@ -59,6 +59,7 @@ public class Contacts.ContactList : Adw.Bin {
     listview.add_css_class ("flush-rows");
     var pinned_header = new Priel.PinnedHeader ();
     pinned_header.child = listview;
+    this.pinned_header = pinned_header;
     sw.child = pinned_header;
 #else
     sw.child = listview;
@@ -193,7 +194,10 @@ public class Contacts.ContactList : Adw.Bin {
     var label = new Gtk.Label ("");
     label.add_css_class ("heading");
     label.add_css_class ("dim-label");
-
+#if !HAVE_PRIEL
+    label.halign = Gtk.Align.START;
+    header.child = label;
+#else
     var arrow = new Gtk.Image.from_icon_name ("pan-down-symbolic");
     arrow.add_css_class ("dim-label");
 
@@ -209,12 +213,17 @@ public class Contacts.ContactList : Adw.Bin {
     button.clicked.connect (choose_letter);
 
     header.child = button;
+#endif
   }
 
   private void on_bind_header (Object object) {
     unowned var header = (Gtk.ListHeader) object;
+#if HAVE_PRIEL
     unowned var button = (Gtk.Button) header.child;
     unowned var label = (Gtk.Label) button.child.get_first_child ();
+#else
+    unowned var label = (Gtk.Label) header.child;
+#endif
 
     label.label = get_section_label ((Individual) header.item);
   }
@@ -225,74 +234,16 @@ public class Contacts.ContactList : Adw.Bin {
     return this.store.section_sorter.get_letter (individual);
   }
 
-  private void choose_letter () {
-    var dialog = new LetterDialog ();
-
-    uint start = 0, end = 0;
-    while (end < this.selection_model.get_n_items ()) {
-      this.selection_model.get_section (end, out start, out end);
-      dialog.add_section (get_section_label ((Individual) this.selection_model.get_item (start)), start);
-    }
-
-    dialog.chosen.connect (scroll_to_section);
-    dialog.present (this);
-  }
-
-  // All headers are a line of text and so have the same height
-  private int get_header_height () {
-    for (unowned var child = this.list_view.get_first_child (); child != null; child = child.get_next_sibling ()) {
-      if (child.css_name == "header" && child.get_height () > 0)
-        return child.get_height ();
-    }
-    return 0;
-  }
-
-  private void scroll_to_section (uint position) {
-    // The list scrolls only as far as it has to for the row to be visible, so
-    // move the header of its section up after that. How high that is depends on
-    // the size of the text.
-    this.list_view.scroll_to (position, Gtk.ListScrollFlags.FOCUS, null);
-    unowned var row = this.list_view.get_focus_child ();
-    if (row == null)
-      return;
-
-    // The list only guesses the heights of rows that were never shown, and so
-    // its own height: go on until the row stays where it is
-    var frames = 0;
-    var still = 0;
-    this.list_view.add_tick_callback (() => {
-      unowned var adjustment = this.scrolled_window.vadjustment;
-      var before = adjustment.value;
-      Graphene.Rect bounds;
-      if (row.compute_bounds (this.scrolled_window, out bounds))
-        adjustment.value += bounds.origin.y - get_header_height ();
-      still = (Math.fabs (adjustment.value - before) < 1)? still + 1 : 0;
-      return (still < 3 && ++frames < 30)? Source.CONTINUE : Source.REMOVE;
-    });
-  }
-
 #if HAVE_PRIEL
-  // A header that is shown keeps its start when a contact comes or goes above
-  // it (GTK 4.24), and the title that stays at the top is looked up by that
-  // start: it was the one of another letter. So let the list make them again,
-  // once for all contacts that come together.
-  private void renew_headers () {
-    if (this.renew_headers_id != 0)
-      return;
-
-    this.renew_headers_id = Timeout.add_once (100, () => {
-      this.renew_headers_id = 0;
-      var factory = this.list_view.header_factory;
-      this.list_view.header_factory = null;
-      this.list_view.header_factory = factory;
-    });
+  private static string get_sheet_label (Individual individual, ContactList list) {
+    return list.get_section_label (individual);
   }
 
-  public override void dispose () {
-    if (this.renew_headers_id != 0)
-      Source.remove (this.renew_headers_id);
-    this.renew_headers_id = 0;
-    base.dispose ();
+  private void choose_letter () {
+    var label = new Gtk.CClosureExpression (typeof (string), null, {},
+                                            (GLib.Callback) get_sheet_label,
+                                            this, null);
+    new Priel.SectionSheet (this.pinned_header, label).present (this);
   }
 #endif
 
@@ -300,9 +251,6 @@ public class Contacts.ContactList : Adw.Bin {
   // sorted in before that: while contacts are loading, the first header and the
   // favorites. Who is at the top wants to see the top.
   private void on_items_changed () {
-#if HAVE_PRIEL
-    renew_headers ();
-#endif
     if (this.scrolled_window.vadjustment.value > 0 || this.top_callback != 0)
       return;
 

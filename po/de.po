@@ -1062,10 +1062,6 @@ msgstr "Auswählen"
 msgid "Jump to Another Letter"
 msgstr "Zu einem anderen Buchstaben springen"
 
-#: src/contacts-letter-dialog.vala:15
-msgid "Jump to"
-msgstr "Springen zu"
-
 #: src/contacts-main-window.vala:118
 #, c-format
 msgid "“%s” could not be synced"

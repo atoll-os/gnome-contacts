@@ -35,6 +35,7 @@ void main (string[] args) {
     Test.add_func ("/touch/menu-keeps-contact", Contacts.TouchTests.menu_keeps_contact);
     Test.add_func ("/touch/menu-is-a-sheet", Contacts.TouchTests.menu_is_a_sheet);
     Test.add_func ("/touch/letter-at-the-top", Contacts.TouchTests.letter_at_the_top);
+    Test.add_func ("/touch/jump-to-letter", Contacts.TouchTests.jump_to_letter);
     Test.add_func ("/touch/toast-with-large-text", Contacts.TouchTests.toast_with_large_text);
     Test.add_func ("/touch/large-buttons", Contacts.TouchTests.large_buttons);
     Test.add_func ("/touch/undo-two-deletions", Contacts.TouchTests.undo_two_deletions);
@@ -453,6 +454,56 @@ namespace Contacts.TouchTests {
     window.destroy ();
   }
 
+  private Gtk.Button? find_button (Gtk.Widget widget, string text) {
+    for (unowned var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+      var button = child as Gtk.Button;
+      if (button != null && button.get_mapped ()) {
+        var label = find_child<Gtk.Label> (button);
+        if (label != null && label.label == text)
+          return button;
+      }
+      button = find_button (child, text);
+      if (button != null)
+        return button;
+    }
+    return null;
+  }
+
+  // The title of a section opens a sheet with all of them, and a key there
+  // goes to its section
+  private void jump_to_letter () {
+    var contacts = new Contacts.Store (new GLib.Settings ("org.gnome.Contacts"), new SimpleQuery ("", {}));
+    var list = new ContactList (contacts, new ContactSelectionModel (contacts.individuals));
+    var window = new Adw.Window ();
+    window.set_default_size (360, 600);
+    window.content = list;
+    window.present ();
+    for (var letter = 'A'; letter <= 'Z'; letter++) {
+      if (letter == 'Q')
+        continue;
+      add_contact (contacts, "%c Test".printf ((char) letter));
+      add_contact (contacts, "%c Invented".printf ((char) letter));
+    }
+    wait (500);
+
+    find_button (list, "A").clicked ();
+    wait (500);
+    var sheet = window.visible_dialog;
+    assert_true (sheet is Priel.SectionSheet);
+    assert_null (find_button (sheet, "Q"));
+    find_button (sheet, "M").clicked ();
+    wait (1000);
+    assert_null (window.visible_dialog);
+
+    // What can be seen at the top is the title of the section
+    unowned var top = list.pick (24, 18, Gtk.PickFlags.DEFAULT);
+    while (top != null && !(top is Gtk.Button))
+      top = top.get_parent ();
+    assert_nonnull (top);
+    assert_cmpstr (find_child<Gtk.Label> (top).label, CompareOperator.EQ, "M");
+    window.destroy ();
+  }
+
   private App? app = null;
 
   private MainWindow create_main_window (OperationList operations, out Contacts.Store contacts) {
@@ -526,7 +577,8 @@ namespace Contacts.TouchTests {
     assert_cmpuint (check_buttons (header), CompareOperator.GE, 2);
     // As in the other apps
     assert_cmpint (header.get_height (), CompareOperator.LE, 47);
-    assert_cmpuint (check_buttons (find_with_class (window, "contacts-bottom-bar")), CompareOperator.GE, 1);
+    var bottom_bar = find_with_class (window, "contacts-bottom-bar");
+    assert_cmpuint (check_buttons (bottom_bar), CompareOperator.GE, 1);
     window.destroy ();
   }
 
