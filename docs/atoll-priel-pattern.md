@@ -51,7 +51,8 @@ and valac then says "Package `priel-0' not found".
 - The widget must have no class of its own, since a breakpoint for `min-width: 600sp` replaces them all by `wide`.
 - Blueprint has no value for a list of classes in a setter. Make that breakpoint in code.
 - Call `Priel.init ()` in `startup`, or the first window has no style for it.
-- A dialog is not below that widget. Contacts gives the class to `visible-dialog` in a narrow window.
+- A dialog is not below that widget. Contacts gives the class to `visible-dialog` while that
+  widget has it: look again when the classes of the widget change, or an open dialog keeps the wrong size.
 
 ### The right item
 

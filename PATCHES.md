@@ -54,6 +54,7 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | main-window: Keep the keyboard closed | Atoll | no | carried |
 | tests: Swipe with a finger | Atoll | yes | carried |
 | docs: Priel 0.0.9 | Atoll | no | stays here |
+| main-window: An open dialog follows the window | Atoll | yes | carried; belongs to "Header buttons from Priel" |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
