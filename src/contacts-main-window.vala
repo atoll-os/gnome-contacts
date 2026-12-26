@@ -10,6 +10,10 @@ using Folks;
 [GtkTemplate (ui = "/org/gnome/Contacts/ui/contacts-main-window.ui")]
 public class Contacts.MainWindow : Adw.ApplicationWindow {
 
+  // libadwaita 1.10 looks for the name of the close button of a dialog in the
+  // translations of the app
+  internal const string[] CLOSE_BUTTON_STRINGS = { N_("Close"), N_("Close the window") };
+
   private const GLib.ActionEntry[] ACTION_ENTRIES = {
     { "cancel", cancel_action },
     { "new-contact", new_contact },
@@ -159,17 +163,28 @@ public class Contacts.MainWindow : Adw.ApplicationWindow {
     wide.add_setter (this.content_box, "css-classes", new string[] { "wide" });
     add_breakpoint (wide);
 
-    // A dialog is beside the widget with the class for a finger
-    this.notify["visible-dialog"].connect (() => {
-      if (this.visible_dialog != null && this.content_box.collapsed)
-        this.visible_dialog.add_css_class ("priel-touch");
-    });
+    this.notify["visible-dialog"].connect (update_dialog_buttons);
+    this.content_box.notify["css-classes"].connect (update_dialog_buttons);
 #endif
 
     // Make sure we notify in the UI when this is an unstable development build
     if (Config.PROFILE == "development")
         this.add_css_class ("devel");
   }
+
+#if HAVE_PRIEL
+  // A dialog is beside the widget with the class for a finger. It has the
+  // class as long as that one, also when the window changes with it open.
+  private void update_dialog_buttons () {
+    if (this.visible_dialog == null)
+      return;
+
+    if (this.content_box.has_css_class ("priel-touch"))
+      this.visible_dialog.add_css_class ("priel-touch");
+    else
+      this.visible_dialog.remove_css_class ("priel-touch");
+  }
+#endif
 
   public MainWindow (Settings settings,
                      OperationList operations,

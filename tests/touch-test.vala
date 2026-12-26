@@ -49,6 +49,7 @@ void main (string[] args) {
     Test.add_func ("/touch/no-search-after-delete", Contacts.TouchTests.no_search_after_delete);
     Test.add_func ("/touch/toast-with-large-text", Contacts.TouchTests.toast_with_large_text);
     Test.add_func ("/touch/large-buttons", Contacts.TouchTests.large_buttons);
+    Test.add_func ("/touch/turned", Contacts.TouchTests.turned);
     Test.add_func ("/touch/undo-two-deletions", Contacts.TouchTests.undo_two_deletions);
     Test.add_func ("/touch/undo-at-the-last-moment", Contacts.TouchTests.undo_at_the_last_moment);
     Test.add_func ("/touch/flush-deletes", Contacts.TouchTests.flush_deletes);
@@ -605,6 +606,53 @@ namespace Contacts.TouchTests {
     window = create_main_window (new OperationList (), out contacts, 900);
     assert_null (find_with_class (window, "priel-touch"));
     window.destroy ();
+  }
+
+  // The heights of all buttons in widget that can be seen
+  private void add_heights (Gtk.Widget widget, Gee.Set<int> heights) {
+    for (unowned var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+      if (child is Gtk.Button && child.get_mapped ()) {
+        Graphene.Rect bounds;
+        assert_true (child.compute_bounds (child, out bounds));
+        heights.add ((int) bounds.get_height ());
+      } else {
+        add_heights (child, heights);
+      }
+    }
+  }
+
+  // A phone is turned on its side and back, or a window gets another width,
+  // with a dialog open. Its buttons are always those of the window.
+  private void turned () {
+    foreach (var start in new int[] { 360, 900 }) {
+      Contacts.Store contacts;
+      var window = create_main_window (new OperationList (), out contacts, start);
+      var individual = (Individual) contacts.individuals.get_item (0);
+      window.activate_action ("show-qr-code-of", new Variant.string (individual.id));
+      wait (500);
+      assert_nonnull (window.visible_dialog);
+
+      foreach (var width in new int[] { start, 1260 - start, start }) {
+        window.set_default_size (width, 700);
+        wait (500);
+        // Without a compositor the shadow is a part of the size
+        if (window.get_width () < width) {
+          window.set_default_size (2 * width - window.get_width (), 700);
+          wait (500);
+        }
+        assert_cmpint (window.get_width (), CompareOperator.EQ, width);
+        foreach (var widget in new Gtk.Widget[] { window.content, window.visible_dialog }) {
+          var heights = new Gee.HashSet<int> ();
+          add_heights (find_header (widget), heights);
+          foreach (var height in heights)
+            Test.message ("%s at %d: %d", widget.get_type ().name (), width, height);
+          assert_cmpint (heights.size, CompareOperator.EQ, 1);
+          assert_true (heights.contains (width == 360 ? 44 : 34));
+        }
+      }
+      window.visible_dialog.force_close ();
+      window.destroy ();
+    }
   }
 
   // The name of a contact can be selected. With the focus in it, there was a

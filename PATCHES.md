@@ -54,11 +54,14 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | main-window: Keep the keyboard closed | Atoll | no | carried |
 | tests: Swipe with a finger | Atoll | yes | carried |
 | docs: Priel 0.0.9 | Atoll | no | stays here |
+| main-window: An open dialog follows the window | Atoll | yes | carried; belongs to "Header buttons from Priel" |
+| Translate the close button of a dialog | Atoll | no | goes when libadwaita looks the word up in its own translations |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
 
-`meson test` covers the labels (`test-type-set`), the numbers (`test-phones-chunk`), the sections
+`meson test` covers the labels (`test-type-set`), the word on the close button of a dialog (`words-test`,
+only with the locale `de_DE.UTF-8` or `en_US.UTF-8`), the numbers (`test-phones-chunk`), the sections
 (`basic-test`) and, with Priel, what a swipe and the menu of a row offer, that no swipe calls,
 that both stay with the contact that was touched, that "Undo" works as long as it can be seen, and
 that the title at the top belongs to the contacts under it (`touch-test`, partly only with a display).
