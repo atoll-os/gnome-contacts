@@ -3,6 +3,7 @@ io_vcard_tests = [
 
   'bday',
   'email',
+  'foreign',
 ]
 
 test_deps = [

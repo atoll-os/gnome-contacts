@@ -2,6 +2,7 @@ test_names = [
   'test-addresses-chunk',
   'test-birthday-chunk',
   'test-email-addresses-chunk',
+  'test-foreign-text',
   'test-full-name-chunk',
   'test-nickname-chunk',
   'test-notes-chunk',

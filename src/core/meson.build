@@ -8,6 +8,7 @@ libcontactscore_sources = files(
   'contacts-chunk.vala',
   'contacts-contact.vala',
   'contacts-email-addresses-chunk.vala',
+  'contacts-foreign-text.vala',
   'contacts-full-name-chunk.vala',
   'contacts-im-addresses-chunk.vala',
   'contacts-nickname-chunk.vala',
