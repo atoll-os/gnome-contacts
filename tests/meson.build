@@ -26,6 +26,34 @@ test('words-test',
   env: { 'LOCALEDIR': meson.project_build_root() / 'po' },
 )
 
+# What happens to a file with contacts that another app opens
+open_test = executable('open-test',
+  contacts_sources,
+  'open-test.vala',
+  include_directories: config_h_dir,
+  vala_args: contacts_vala_args,
+  c_args: contacts_c_args,
+  dependencies: contacts_ui_deps,
+)
+test('open-test',
+  open_test,
+  depends: [compiled, desktop_file, vcard_parser],
+  suite: 'src',
+  timeout: 120,
+  env: {
+    'XDG_DATA_HOME': meson.current_build_dir() / 'open-test-data',
+    'XDG_CONFIG_HOME': meson.current_build_dir() / 'open-test-data',
+    'GSETTINGS_BACKEND': 'memory',
+    # Not the address books of who runs the tests
+    'FOLKS_BACKENDS_ALLOWED': 'key-file',
+    'FOLKS_PRIMARY_STORE': 'key-file',
+    'GSETTINGS_SCHEMA_DIR': meson.project_build_root() / 'src',
+    'CONTACTS_TEST_DESKTOP': desktop_file.full_path(),
+    'CONTACTS_TEST_PARSER': vcard_parser.full_path(),
+    'LOCALEDIR': meson.project_build_root() / 'po',
+  },
+)
+
 if priel_dep.found()
   touch_test = executable('touch-test',
     contacts_sources,

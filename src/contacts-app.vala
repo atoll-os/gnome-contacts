@@ -24,6 +24,9 @@ public class Contacts.App : Adw.Application {
   // What another app wants to have saved, until there is a window for it
   private Contact? new_contact = null;
 
+  // The files that wait for a window in the same way
+  private ListModel? new_files = null;
+
   private const GLib.ActionEntry[] action_entries = {
     { "quit",             quit_action         },
     { "help",             show_help           },
@@ -61,12 +64,22 @@ public class Contacts.App : Adw.Application {
     Object (
       application_id: Config.APP_ID,
       resource_base_path: "/org/gnome/Contacts",
-      flags: ApplicationFlags.HANDLES_COMMAND_LINE
+      flags: ApplicationFlags.HANDLES_COMMAND_LINE | ApplicationFlags.HANDLES_OPEN
     );
   }
 
   public override int command_line (ApplicationCommandLine command_line) {
     var options = command_line.get_options_dict ();
+
+    // What is left after the options are files
+    var arguments = command_line.get_arguments ();
+    if (arguments.length > 1) {
+      File[] files = {};
+      for (int i = 1; i < arguments.length; i++)
+        files += command_line.create_file_for_arg (arguments[i]);
+      open (files, "");
+      return 0;
+    }
 
     activate ();
 
@@ -85,6 +98,34 @@ public class Contacts.App : Adw.Application {
     }
 
     return 0;
+  }
+
+  public override void open (File[] files, string hint) {
+    activate ();
+
+    var list = new GLib.ListStore (typeof (File));
+    foreach (var file in files)
+      list.append (file);
+    this.new_files = list;
+    // There is no window yet while the address book is chosen
+    if (this.window != null)
+      show_new_files ();
+  }
+
+  // Shows what is in the files. Nothing is saved before somebody agrees.
+  private void show_new_files ()
+      requires (this.new_files != null) {
+    // The same file may be opened again, and must not be added twice then
+    var last_dialog = this.window.visible_dialog as ImportDialog;
+    if (last_dialog != null)
+      last_dialog.close ();
+
+    var dialog = new ImportDialog (this.contacts_store, this.new_files);
+    this.new_files = null;
+    dialog.imported.connect ((operation) => {
+      this.window.add_toast (new Adw.Toast (operation.description));
+    });
+    dialog.present (this.window);
   }
 
   public override int handle_local_options (VariantDict options) {
@@ -196,6 +237,8 @@ public class Contacts.App : Adw.Application {
     show_contact_list ();
     if (this.new_contact != null)
       create_contact.begin ();
+    if (this.new_files != null)
+      show_new_files ();
   }
 
   // We have to wait until our Store is quiescent before showing contacts.
@@ -391,8 +434,8 @@ public class Contacts.App : Adw.Application {
           return;
         }
 
-        var import_dialog = new ImportDialog (this.contacts_store, files);
-        import_dialog.present (this.window);
+        this.new_files = files;
+        show_new_files ();
       } catch (Error error) {
         switch (error.code) {
           case Gtk.DialogError.CANCELLED:

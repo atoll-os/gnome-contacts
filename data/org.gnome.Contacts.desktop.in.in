@@ -5,11 +5,12 @@ Comment=Manage your contacts
 Keywords=friends;address book;
 # Translators: Do NOT translate or transliterate this text (this is an icon file name)!
 Icon=@icon@
-Exec=gnome-contacts
+Exec=gnome-contacts %U
 Terminal=false
 Type=Application
 StartupNotify=true
 Categories=GNOME;GTK;Office;ContactManagement;
+MimeType=text/vcard;text/x-vcard;
 DBusActivatable=true
 # Translators: Do NOT translate or transliterate this text (these are enum types)!
 X-Purism-FormFactor=Workstation;Mobile;
