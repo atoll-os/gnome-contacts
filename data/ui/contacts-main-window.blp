@@ -236,9 +236,15 @@ template $ContactsMainWindow: Adw.ApplicationWindow {
                 }
 
                 Button {
-                  label: _("_Import From File…");
-                  use-underline: true;
                   action-name: "app.import";
+
+                  // With large text it takes two lines on a phone
+                  child: Label {
+                    label: _("_Import From File…");
+                    use-underline: true;
+                    wrap: true;
+                    justify: center;
+                  };
 
                   styles [
                     "pill",
