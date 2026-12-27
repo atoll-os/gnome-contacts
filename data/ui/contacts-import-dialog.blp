@@ -3,26 +3,28 @@ using Gtk 4.0;
 using Adw 1;
 
 template $ContactsImportDialog: Adw.Dialog {
-  content-width: 400;
-  content-height: 400;
-  title: _("Import Contacts");
+  width-request: 300;
+  height-request: 200;
+  content-width: 480;
+  content-height: 480;
+  title: _("Add Contacts");
 
   child: Adw.ToolbarView {
     [top]
-    Adw.HeaderBar {
+    Adw.HeaderBar header {
       show-start-title-buttons: false;
       show-end-title-buttons: false;
 
       [start]
-      Button {
+      Button cancel_button {
         label: _("_Cancel");
         use-underline: true;
         action-name: "window.close";
       }
 
       [end]
-      Button {
-        label: _("_Import");
+      Button add_button {
+        label: _("_Add");
         use-underline: true;
         action-name: "import";
 
@@ -34,4 +36,13 @@ template $ContactsImportDialog: Adw.Dialog {
 
     content: Adw.PreferencesPage page {};
   };
+
+  // Without the room for the title between the two buttons, as on a phone
+  Adw.Breakpoint {
+    condition ("max-width: 460sp")
+
+    setters {
+      header.show-title: false;
+    }
+  }
 }
