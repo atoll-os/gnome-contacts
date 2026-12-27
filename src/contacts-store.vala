@@ -227,6 +227,42 @@ public class Contacts.Store : GLib.Object {
     this.base_model.splice (this.base_model.get_n_items (), 0, (Object[]) to_add.data);
   }
 
+  /** The names of all contacts, whatever is searched for, without upper case */
+  public Gee.Set<string> get_names () {
+    var names = new Gee.HashSet<string> ();
+    for (uint i = 0; i < this.base_model.get_n_items (); i++)
+      names.add (((Individual) this.base_model.get_item (i)).display_name.casefold ());
+    return names;
+  }
+
+  /**
+   * The names of all contacts for their email addresses, without upper case in
+   * the addresses. Folks shows contacts with the same address as one.
+   */
+  public Gee.Map<string, string> get_names_for_email () {
+    var names = new Gee.HashMap<string, string> ();
+    for (uint i = 0; i < this.base_model.get_n_items (); i++) {
+      var individual = (Individual) this.base_model.get_item (i);
+      foreach (var email in individual.email_addresses)
+        names[email.value.casefold ()] = individual.display_name;
+    }
+    return names;
+  }
+
+  /**
+   * Waits until the contacts are there, but not longer than 10 seconds: an
+   * address book on a server may never answer.
+   */
+  public async void wait_until_loaded () {
+    for (int i = 0; !this.aggregator.is_quiescent && i < 50; i++) {
+      Timeout.add_once (200, () => wait_until_loaded.callback ());
+      yield;
+    }
+    // The list has them a moment later, see above
+    Idle.add_full (Priority.LOW, wait_until_loaded.callback);
+    yield;
+  }
+
   /**
    * A helper method to find a contact based on the given search query, while
    * making sure to take care of (wait for) the "quiescent" property of the

@@ -6,38 +6,40 @@
 
 using Folks;
 
+// Reads a file from the standard input, so that whoever starts us decides what
+// is read. The output is the number of contacts that are broken and a list of
+// all others, as a GVariant in text form.
 int main (string[] args) {
-  if (args.length != 3)
-    error ("Expected exactly 2 arguments, but got %d", args.length - 1);
-
-  unowned var import_type = args[1];
-  if (import_type == "")
-    error ("Invalid import type: got empty import type");
-
-  unowned var path = args[2];
-  if (path == "")
-    error ("Invalid path: path is empty");
+  if (args.length != 2) {
+    printerr ("Expected exactly 1 argument, but got %d\n", args.length - 1);
+    return 1;
+  }
 
   Contacts.Io.Parser parser;
-  switch (import_type) {
+  switch (args[1]) {
     case "vcard":
       parser = new Contacts.Io.VCardParser ();
       break;
     default:
-      error ("Unknown import type '%s'", import_type);
+      printerr ("Unknown import type '%s'\n", args[1]);
+      return 1;
   }
 
   Contacts.Contact[]? details_list;
   try {
-    var file = File.new_for_path (path);
-    var file_stream = file.read (null);
-    details_list = parser.parse (file_stream);
+    details_list = parser.parse (new UnixInputStream (0, false));
+  } catch (Contacts.Io.ParseError.TOO_LARGE err) {
+    printerr ("%s\n", err.message);
+    return Contacts.Io.EXIT_TOO_LARGE;
   } catch (Error err) {
-    error ("Error while importing file '%s': %s", path, err.message);
+    printerr ("Error while importing: %s\n", err.message);
+    return 1;
   }
 
   // Serialize
-  var serialized = Contacts.Io.serialize_to_gvariant (details_list);
+  var serialized = new Variant ("(u@aa{sv})",
+                                parser.n_broken,
+                                Contacts.Io.serialize_to_gvariant (details_list));
 
   // TODO: Switch to raw bytes (performance). Use variant.print/parse while we're ironing out bugs
 #if 0

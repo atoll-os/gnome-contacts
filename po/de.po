@@ -191,7 +191,7 @@ msgstr "_Nachname"
 
 #: data/ui/contacts-main-window.blp:24
 msgid "_Import From File…"
-msgstr "Aus Datei _importieren …"
+msgstr "Aus Datei _importieren …"
 
 #: data/ui/contacts-main-window.blp:29
 msgid "_Export All Contacts…"
@@ -1106,6 +1106,75 @@ msgstr "Fenster schließen"
 #: src/contacts-main-window.vala
 msgid "Deleted"
 msgstr "Gelöscht"
+
+#: data/ui/contacts-import-dialog.blp:10
+msgid "Add Contacts"
+msgstr "Kontakte hinzufügen"
+
+#: src/contacts-import-dialog.vala
+msgid "Add Contact"
+msgid_plural "Add Contacts"
+msgstr[0] "Kontakt hinzufügen"
+msgstr[1] "Kontakte hinzufügen"
+
+#: src/contacts-import-dialog.vala
+#, c-format
+msgid "%u contact will be added"
+msgid_plural "%u contacts will be added"
+msgstr[0] "%u Kontakt wird hinzugefügt"
+msgstr[1] "%u Kontakte werden hinzugefügt"
+
+#: src/contacts-import-dialog.vala
+#, c-format
+msgid "The file “%s” is too large"
+msgstr "Die Datei „%s“ ist zu groß"
+
+#: src/contacts-import-dialog.vala
+#, c-format
+msgid "The file “%s” is damaged"
+msgstr "Die Datei „%s“ ist beschädigt"
+
+#: src/contacts-import-dialog.vala
+#, c-format
+msgid "%u contact in the file is damaged and will be left out"
+msgid_plural "%u contacts in the file are damaged and will be left out"
+msgstr[0] "%u Kontakt in der Datei ist beschädigt und wird ausgelassen"
+msgstr[1] "%u Kontakte in der Datei sind beschädigt und werden ausgelassen"
+
+#: src/contacts-import-dialog.vala
+msgid "You already have a contact with this name. It stays as it is."
+msgstr "Sie haben bereits einen Kontakt mit diesem Namen. Er bleibt, wie er ist."
+
+#: src/contacts-import-dialog.vala
+msgid "You already have a contact with this name"
+msgstr "Sie haben bereits einen Kontakt mit diesem Namen"
+
+#: src/contacts-import-dialog.vala
+#, c-format
+msgid "Will be shown together with “%s”, who has the same email address"
+msgstr "Wird zusammen mit „%s“ angezeigt (gleiche E-Mail-Adresse)"
+
+#: src/contacts-import-dialog.vala
+msgid "More in the file"
+msgstr "Außerdem in der Datei"
+
+#: src/contacts-import-dialog.vala
+msgid "Adding contacts…"
+msgstr "Kontakte werden hinzugefügt …"
+
+#: src/contacts-import-dialog.vala
+#, c-format
+msgid "%u contact could not be added"
+msgid_plural "%u contacts could not be added"
+msgstr[0] "%u Kontakt konnte nicht hinzugefügt werden"
+msgstr[1] "%u Kontakte konnten nicht hinzugefügt werden"
+
+#: src/contacts-import-operation.vala
+#, c-format
+msgid "Imported %u contact"
+msgid_plural "Imported %u contacts"
+msgstr[0] "%u Kontakt hinzugefügt"
+msgstr[1] "%u Kontakte hinzugefügt"
 
 #~ msgid "Change Addressbook"
 #~ msgstr "Adressbuch wechseln"

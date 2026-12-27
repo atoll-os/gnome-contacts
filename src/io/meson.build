@@ -25,7 +25,7 @@ contacts_io_deps = [
   libebook,
 ]
 
-executable('gnome-contacts-parser',
+vcard_parser = executable('gnome-contacts-parser',
   contacts_io_sources + [ 'contacts-io-parse-main.vala' ],
   dependencies: contacts_io_deps,
   install: true,

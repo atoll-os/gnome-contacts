@@ -32,6 +32,7 @@ Also: the page opens with the name selected, and the list opens with its first h
 | Pull down to sync the online address books | `PrielRefreshView` | "Sync Address Books" in the menu, F5, Ctrl+R | menu and keys |
 | The editor asks for the number before the e-mail, starts in the name, and shows a label only for a field with content | libadwaita | - | the same |
 | A page that says what to do when there is nothing | libadwaita | - | the same |
+| A tapped contact file (`.vcf`) opens here. A sheet shows what is in it, and nothing is saved before "Add" | libadwaita | "Import From File…" in the menu | the same, as a dialog |
 | Calls can hand over a number that nobody has yet (action `new-contact-data`, as in Purism's Contacts): the editor opens with it | - | "+" and typing it | the same |
 
 Call and Message show only when an app opens `tel:` and `sms:`. The sync is offered only while an address
@@ -41,6 +42,12 @@ book is enabled that can sync; the server is asked, and what it sends arrives as
 Contacts that are deleted while the toast shows share it: it counts them, starts its time again, and "Undo" brings all of
 them back. Closing the window ends the wait: what is still waiting is deleted before the app ends, what was brought back
 stays. If the app is killed while the toast shows, the contacts are still there.
+
+**Files from others**: a contact file can come from anybody, so another process reads it, for a minute at most.
+Up to 32 MB and 10,000 contacts are taken. A contact without an end is left out and counted; markup is shown as text;
+marks that turn the direction of the text are taken out. Every contact is added as a new one, nothing that is there is
+changed. Folks shows contacts with the same e-mail address as one, though: a card with the address of somebody you know
+puts its number on that person's page. The sheet says so before anything is added, and says when the name is taken.
 
 Without Priel (`-Dpriel=disabled`) the list has no swipe, no pull, no staying header and no jump to a letter, the
 buttons in the header bar have their usual size, and a long press or right click starts a selection as in 51.0.

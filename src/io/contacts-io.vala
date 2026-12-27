@@ -13,6 +13,22 @@ using Folks;
  */
 namespace Contacts.Io {
 
+  public errordomain ParseError {
+    /** Nothing can be read, or not in a reasonable time */
+    FAILED,
+    /** The file is larger, or has more contacts, than we take */
+    TOO_LARGE,
+  }
+
+  /** The largest file we read. Pictures can make an address book this large. */
+  public const size_t MAX_FILE_SIZE = 32 * 1024 * 1024;
+
+  /** The most contacts we take from a file */
+  public const uint MAX_CONTACTS = 10000;
+
+  /** The exit status of the parser when there are more than that */
+  public const int EXIT_TOO_LARGE = 2;
+
   /**
    * Serializes a list of {@link Contact}s as returned by a
    * {@link Contacts.Io.Parser} into a {@link GLib.Variant} so it can be sent

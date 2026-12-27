@@ -56,6 +56,12 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | docs: Priel 0.0.9 | Atoll | no | stays here |
 | main-window: An open dialog follows the window | Atoll | yes | carried; belongs to "Header buttons from Priel" |
 | Translate the close button of a dialog | Atoll | no | goes when libadwaita looks the word up in its own translations |
+| vcard-parser: Read files from strangers | Atoll | no | carried |
+| import: Show what is added before it is | Atoll | no | carried |
+| main-window: Import button in two lines | Atoll | no | carried |
+| Update German translation (fourth time) | Atoll | no | carried |
+| app: Open contact files | Atoll | no | carried |
+| docs: Contact files | Atoll | no | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
@@ -65,5 +71,7 @@ only with the locale `de_DE.UTF-8` or `en_US.UTF-8`), the numbers (`test-phones-
 (`basic-test`) and, with Priel, what a swipe and the menu of a row offer, that no swipe calls,
 that both stay with the contact that was touched, that "Undo" works as long as it can be seen, and
 that the title at the top belongs to the contacts under it (`touch-test`, partly only with a display).
+`foreign` and `test-foreign-text` read broken, odd and very large files. `open-test` opens files as another app does,
+in German like `words-test`: what is shown, that nothing is saved without "Add", and that it fits 360 px at 150 %.
 `finger-test` swipes and taps on a virtual touchscreen. It needs `mutter`, `dbus-run-session` and a running
 PipeWire, and is skipped without PipeWire.

@@ -17,6 +17,9 @@ using Folks;
  */
 public abstract class Contacts.Io.Parser : Object {
 
+  /** How many contacts of the last input could not be read */
+  public uint n_broken { get; protected set; default = 0; }
+
   /**
    * Takes the given input stream and tries to parse it into a set of contacts.
    */
