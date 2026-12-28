@@ -261,10 +261,13 @@ namespace Contacts.TouchTests {
     var app = AppInfo.get_default_for_uri_scheme ("sms");
     assert_nonnull (app);
 
+    assert_true (Reach.Kind.MESSAGE.is_supported ());
     AppInfo.reset_type_associations ("x-scheme-handler/sms");
     if (AppInfo.get_default_for_uri_scheme ("sms") != null) {
       Test.skip ("This system has an app for sms: of its own");
     } else {
+      // The answer from before is not kept for good
+      wait_for_support (false);
       assert_null (RowTouch.create_swipe_action (individual));
       assert_cmpstr (list_actions (RowTouch.create_menu (individual)), CompareOperator.EQ,
                      "call-contact toggle-favorite-of show-qr-code-of select-contact delete-contact-of");
@@ -275,6 +278,14 @@ namespace Contacts.TouchTests {
     } catch (Error e) {
       error ("Couldn't register the app again: %s", e.message);
     }
+    wait_for_support (true);
+  }
+
+  // GLib takes a moment to notice that the apps have changed
+  private void wait_for_support (bool supported) {
+    for (int i = 0; i < 100 && Reach.Kind.MESSAGE.is_supported () != supported; i++)
+      wait (100);
+    assert_true (Reach.Kind.MESSAGE.is_supported () == supported);
   }
 
   // A quick jerk counts as a swipe, and a call can't be taken back. This looks
