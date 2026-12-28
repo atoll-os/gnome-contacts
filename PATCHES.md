@@ -69,6 +69,7 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | tests: What a row costs that scrolls by | Atoll | no | carried |
 | tests: Measure how the list scrolls | Atoll | no | stays here |
 | docs: How the list scrolls | Atoll | no | stays here |
+| tests: Change the apps as another program does | Atoll | no | carried; belongs to "reach: Ask for the apps once" and to the scroll test |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
