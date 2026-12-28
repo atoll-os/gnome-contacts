@@ -23,6 +23,8 @@ public class Contacts.Avatar : Adw.Bin {
         this._individual.notify.disconnect (on_individual_notify);
 
       this._individual = value;
+      // Not the picture of the one before while the new one loads
+      set_paintable (null);
       update_individual ();
 
       if (this.individual != null)
@@ -44,9 +46,18 @@ public class Contacts.Avatar : Adw.Bin {
 
   public int avatar_size { get; set; default = 48; }
 
+  // Of the picture that is loading
+  private Cancellable? loading = null;
+  private LoadableIcon? icon = null;
+
   construct {
     this.child = new Adw.Avatar (this.avatar_size, "", false);
     bind_property ("avatar-size", this.child, "size", BindingFlags.DEFAULT);
+    // As sharp as the screen, also on another one
+    notify["scale-factor"].connect (() => {
+      if (this.icon != null)
+        load_avatar.begin (this.icon);
+    });
   }
 
   public Avatar (int size, Individual? individual = null) {
@@ -116,26 +127,42 @@ public class Contacts.Avatar : Adw.Bin {
     this.load_avatar.begin (avatar_chunk.avatar);
   }
 
+  public override void dispose () {
+    if (this.loading != null)
+      this.loading.cancel ();
+    base.dispose ();
+  }
+
   private async void load_avatar (LoadableIcon? icon) {
+    // An older picture must not arrive after this one
+    if (this.loading != null)
+      this.loading.cancel ();
+    this.loading = null;
+    this.icon = icon;
+
     if (icon == null) {
       set_paintable (null);
       return;
     }
 
-    try {
-      var stream = yield icon.load_async (this.avatar_size, null);
-      var loader = new Gly.Loader.for_stream (stream);
-      var image = yield loader.load_async (null);
-      if (image == null)
-        return;
-
-      var frame_request = new Gly.FrameRequest ();
-      frame_request.set_scale (this.avatar_size, this.avatar_size);
-      var frame = yield image.get_specific_frame_async (frame_request, null);
-      var texture = GlyGtk4.frame_get_texture (frame);
+    unowned var cache = AvatarCache.get_default ();
+    var pixels = this.avatar_size * this.scale_factor;
+    var texture = cache.look_up (icon, pixels);
+    if (texture != null) {
       set_paintable (texture);
+      return;
+    }
+
+    var cancellable = new Cancellable ();
+    this.loading = cancellable;
+    try {
+      texture = yield cache.load (icon, pixels, cancellable);
+      if (!cancellable.is_cancelled ())
+        set_paintable (texture);
     } catch (Error e) {
-      warning ("Couldn't load avatar of '%s': %s", this.individual.display_name, e.message);
+      // By now this may be the avatar of somebody else, or of nobody
+      if (!cancellable.is_cancelled ())
+        warning ("Couldn't load an avatar: %s", e.message);
     }
   }
 

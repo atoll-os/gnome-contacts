@@ -16,6 +16,10 @@ using Folks;
  */
 public class Contacts.Reach : Object {
 
+  // For Kind.is_supported (). Empty: not known (any more)
+  private static bool[] supported;
+  private static AppInfoMonitor? app_monitor;
+
   public enum Kind {
     CALL,
     MESSAGE,
@@ -53,12 +57,29 @@ public class Contacts.Reach : Object {
       }
     }
 
-    /** Whether there is an app that can do it */
+    /**
+     * Whether there is an app that can do it. Finding out reads files, so the
+     * answer is kept until an app comes or goes.
+     */
     public bool is_supported () {
+      if (app_monitor == null) {
+        app_monitor = AppInfoMonitor.get ();
+        app_monitor.changed.connect (forget_apps);
+      }
+      if (supported.length == 0)
+        supported = { find_app (CALL), find_app (MESSAGE), find_app (EMAIL) };
+      return supported[this];
+    }
+
+    private static void forget_apps () {
+      supported = {};
+    }
+
+    private static bool find_app (Kind kind) {
       // In a sandbox the portal knows the apps, we don't
       if (FileUtils.test ("/.flatpak-info", FileTest.EXISTS))
         return true;
-      return AppInfo.get_default_for_uri_scheme (get_scheme ()) != null;
+      return AppInfo.get_default_for_uri_scheme (kind.get_scheme ()) != null;
     }
 
     /** Whether it can be done with this contact */

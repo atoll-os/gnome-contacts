@@ -62,6 +62,13 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | Update German translation (fourth time) | Atoll | no | carried |
 | app: Open contact files | Atoll | no | carried |
 | docs: Contact files | Atoll | no | stays here |
+| reach: Ask for the apps once | Atoll | no | carried; belongs to "Call and write to a contact" |
+| contact-list: Make the menu when it opens | Atoll | yes | carried |
+| avatar: Never show the picture of somebody else | Atoll | no | carried; a bug of 51.0 |
+| avatar: Keep the pictures that were just shown | Atoll | no | carried |
+| tests: What a row costs that scrolls by | Atoll | no | carried |
+| tests: Measure how the list scrolls | Atoll | no | stays here |
+| docs: How the list scrolls | Atoll | no | stays here |
 
 What they change and why is in [docs/atoll-mobile.md](docs/atoll-mobile.md). With `-Dpriel=disabled`
 Contacts builds and works without [Priel](https://github.com/atoll-os/priel).
@@ -73,5 +80,7 @@ that both stay with the contact that was touched, that "Undo" works as long as i
 that the title at the top belongs to the contacts under it (`touch-test`, partly only with a display).
 `foreign` and `test-foreign-text` read broken, odd and very large files. `open-test` opens files as another app does,
 in German like `words-test`: what is shown, that nothing is saved without "Add", and that it fits 360 px at 150 %.
+`scroll-test` counts what a row of the list costs that scrolls by, and checks that an avatar never shows the picture of
+somebody else (with a display, and the loaders of glycin).
 `finger-test` swipes and taps on a virtual touchscreen. It needs `mutter`, `dbus-run-session` and a running
 PipeWire, and is skipped without PipeWire.

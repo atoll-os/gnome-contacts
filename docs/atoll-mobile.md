@@ -49,6 +49,21 @@ marks that turn the direction of the text are taken out. Every contact is added 
 changed. Folks shows contacts with the same e-mail address as one, though: a card with the address of somebody you know
 puts its number on that person's page. The sheet says so before anything is added, and says when the name is taken.
 
+**Scrolling**: a row that scrolls by asks no file and no other process, and makes no widgets. What it took before,
+in instructions of the main thread for each row that gets another contact, with 500 invented contacts and Priel 0.0.9:
+
+| | million instructions | |
+| --- | --- | --- |
+| before | 6.6 | |
+| the apps for `tel:`, `sms:` and `mailto:` are asked for once | 6.0 | until an app comes or goes |
+| the menu is made when it opens | 0.5 | the popover stays with the row |
+| the list of the Priel demo, to compare | 0.4 | |
+
+New swipe actions for every contact take 0.02 of that and stay: they are what keeps a swipe with its contact.
+A picture is read once, shrunk to the pixels it is shown at and kept, up to 16 MB for all. Before, the same flings read
+over a thousand, each in a process of its own. `tests/scroll-bench/scroll-bench.sh` measures this, also on a phone, with
+an address book of its own that is thrown away.
+
 Without Priel (`-Dpriel=disabled`) the list has no swipe, no pull, no staying header and no jump to a letter, the
 buttons in the header bar have their usual size, and a long press or right click starts a selection as in 51.0.
 Everything else is there.

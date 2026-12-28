@@ -54,9 +54,42 @@ test('open-test',
   },
 )
 
+# What a row costs that scrolls by, and whose picture it shows
+scroll_test = executable('scroll-test',
+  contacts_sources,
+  'calls.c',
+  'fakes.vala',
+  'scroll-test.vala',
+  include_directories: config_h_dir,
+  vala_args: contacts_vala_args,
+  c_args: contacts_c_args,
+  dependencies: [contacts_ui_deps, meson.get_compiler('c').find_library('dl', required: false)],
+  # Its functions stand in for those of the libraries
+  export_dynamic: true,
+)
+foreach scale : ['1', '2']
+  test('scroll-test-' + scale + 'x',
+    scroll_test,
+    depends: compiled,
+    suite: 'src',
+    timeout: 300,
+    env: {
+      'GDK_SCALE': scale,
+      'XDG_DATA_HOME': meson.current_build_dir() / 'scroll-test-data-' + scale,
+      'XDG_CONFIG_HOME': meson.current_build_dir() / 'scroll-test-data-' + scale,
+      'GSETTINGS_BACKEND': 'memory',
+      # Not the address books of who runs the tests
+      'FOLKS_BACKENDS_ALLOWED': 'key-file',
+      'FOLKS_PRIMARY_STORE': 'key-file',
+      'GSETTINGS_SCHEMA_DIR': meson.project_build_root() / 'src',
+    },
+  )
+endforeach
+
 if priel_dep.found()
   touch_test = executable('touch-test',
     contacts_sources,
+    'fakes.vala',
     'finger.vala',
     'touch-test.vala',
     include_directories: config_h_dir,

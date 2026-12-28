@@ -25,6 +25,7 @@ public class Contacts.RowTouch : Object {
 
   private unowned Priel.SwipeBin swipe_bin;
   private Individual? individual = null;
+  private static MenuModel? placeholder;
 
   public RowTouch (Gtk.Widget row) {
     var swipe_bin = new Priel.SwipeBin ();
@@ -33,16 +34,35 @@ public class Contacts.RowTouch : Object {
 
     this.widget = new Priel.ContextBin ();
     this.widget.child = swipe_bin;
-    // Right before it opens, as a favorite may have changed since
+    // Only now, for nobody opens the menus of most rows
     this.widget.setup_menu.connect (update_menu);
   }
 
   /** Sets who is touched, or null if the row can't be touched */
   public void set_individual (Individual? individual) {
-    // The menu is about the one who was there when it opened
-    if (this.individual != individual)
-      this.widget.popdown ();
+    change_individual (individual);
+    // Without a menu a long press does nothing
+    if (individual == null)
+      this.widget.menu_model = null;
+    else if (this.widget.menu_model == null)
+      this.widget.menu_model = get_placeholder ();
+  }
 
+  /**
+   * Call this when the row leaves its contact and may get another one. The
+   * menu stays, since making and dropping its widgets for every row that
+   * scrolls by is what takes the most time.
+   */
+  public void release () {
+    change_individual (null);
+  }
+
+  private void change_individual (Individual? individual) {
+    if (this.individual == individual)
+      return;
+
+    // The menu is about the one who was there when it opened
+    this.widget.popdown ();
     this.individual = individual;
     update ();
   }
@@ -51,11 +71,21 @@ public class Contacts.RowTouch : Object {
   public void update () {
     this.swipe_bin.start_action = create_swipe_action (this.individual);
     this.swipe_bin.end_action = create_delete_action (this.individual);
-    update_menu ();
   }
 
   private void update_menu () {
     this.widget.menu_model = create_menu (this.individual);
+  }
+
+  // Never seen: the bin wants a menu to react to a long press, and asks for
+  // the one of the contact right before it opens
+  private static MenuModel get_placeholder () {
+    if (placeholder == null) {
+      var menu = new Menu ();
+      menu.append (_("Select"), "win.select-contact");
+      placeholder = menu;
+    }
+    return placeholder;
   }
 
   /** The message to this contact, or null if there is no number or no app for it */

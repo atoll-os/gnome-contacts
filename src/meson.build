@@ -92,6 +92,7 @@ libcontacts_dep = declare_dependency(
 contacts_vala_sources = files(
   'contacts-accounts-list.vala',
   'contacts-app.vala',
+  'contacts-avatar-cache.vala',
   'contacts-avatar.vala',
   'contacts-avatar-selector.vala',
   'contacts-contact-editor.vala',

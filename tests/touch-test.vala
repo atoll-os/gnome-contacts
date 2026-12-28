@@ -3,13 +3,14 @@
  */
 
 using Folks;
+using Contacts.Fakes;
 
 // What a swipe and the menu of a row in the contact list offer. This needs
 // Priel, the test is not built without.
 
 void main (string[] args) {
   Test.init (ref args);
-  Log.set_writer_func (Contacts.TouchTests.write_log);
+  Log.set_writer_func (Contacts.Fakes.write_log);
 
 
   // The apps that open the URIs, in the XDG_DATA_HOME of this test
@@ -42,6 +43,7 @@ void main (string[] args) {
     Test.add_func ("/touch/swipe-never-calls", Contacts.TouchTests.swipe_never_calls);
     Test.add_func ("/touch/swipe-keeps-contact", Contacts.TouchTests.swipe_keeps_contact);
     Test.add_func ("/touch/menu-keeps-contact", Contacts.TouchTests.menu_keeps_contact);
+    Test.add_func ("/touch/menu-after-scrolling", Contacts.TouchTests.menu_after_scrolling);
     Test.add_func ("/touch/menu-is-a-sheet", Contacts.TouchTests.menu_is_a_sheet);
     Test.add_func ("/touch/letter-at-the-top", Contacts.TouchTests.letter_at_the_top);
     Test.add_func ("/touch/jump-to-letter", Contacts.TouchTests.jump_to_letter);
@@ -61,94 +63,6 @@ void main (string[] args) {
 }
 
 namespace Contacts.TouchTests {
-
-  private const string[] NO_PROPERTIES = {};
-
-  // Under Xvfb GDK sometimes warns about its own frame clock, which is no
-  // failure of ours. Test.log_set_fatal_handler () comes too late for that.
-  private LogWriterOutput write_log (LogLevelFlags level, LogField[] fields) {
-    foreach (unowned var field in fields) {
-      if (field.key == "MESSAGE" &&
-          ((string) field.value).has_prefix ("gdk_frame_timings_submitted()"))
-        return LogWriterOutput.HANDLED;
-    }
-    return Log.writer_default (level, fields);
-  }
-
-  // An individual wants to know how much its personas' store is trusted
-  private class FakePersonaStore : PersonaStore {
-    private Gee.Map<string, Persona> _personas = new Gee.HashMap<string, Persona> ();
-
-    public override string type_id { get { return "fake"; } }
-    public override bool is_prepared { get { return true; } }
-    public override bool is_quiescent { get { return true; } }
-    public override MaybeBool can_add_personas { get { return MaybeBool.FALSE; } }
-    public override MaybeBool can_alias_personas { get { return MaybeBool.FALSE; } }
-    public override MaybeBool can_group_personas { get { return MaybeBool.FALSE; } }
-    public override MaybeBool can_remove_personas { get { return MaybeBool.FALSE; } }
-    public override string[] always_writeable_properties { get { return NO_PROPERTIES; } }
-    public override Gee.Map<string, Persona> personas {
-      get { return this._personas; }
-    }
-
-    public FakePersonaStore () {
-      Object (id: "fake", display_name: "Fake");
-    }
-
-    public override async void prepare () throws GLib.Error {
-    }
-
-    public override async Persona? add_persona_from_details (HashTable<string, Value?> details)
-        throws PersonaStoreError {
-      return null;
-    }
-
-    public override async void remove_persona (Persona persona) throws PersonaStoreError {
-      n_removed++;
-    }
-  }
-
-  private uint n_personas = 0;
-  private uint n_removed = 0;
-
-  private class FakePersona : Persona, PhoneDetails, NameDetails {
-    private Gee.Set<PhoneFieldDetails> _phone_numbers = new Gee.HashSet<PhoneFieldDetails> ();
-    private string name;
-
-    [CCode (notify = false)]
-    public string full_name { get { return this.name; } set { } }
-    [CCode (notify = false)]
-    public string nickname { get { return ""; } set { } }
-    [CCode (notify = false)]
-    public StructuredName? structured_name { get { return null; } set { } }
-
-    public override string[] linkable_properties { get { return NO_PROPERTIES; } }
-    public override string[] writeable_properties { get { return NO_PROPERTIES; } }
-
-    [CCode (notify = false)]
-    public Gee.Set<PhoneFieldDetails> phone_numbers {
-      get { return this._phone_numbers; }
-      set { }
-    }
-
-    public FakePersona (PersonaStore store, string? number, string name) {
-      var id = (++n_personas).to_string ();
-      Object (store: store, uid: "fake:fake:" + id, iid: "fake:" + id, display_id: id, is_user: false);
-      this.name = name;
-      if (number != null)
-        this._phone_numbers.add (new PhoneFieldDetails (number));
-    }
-  }
-
-  private PersonaStore? store = null;
-
-  private Individual create_individual (string? number, string name = "") {
-    if (store == null)
-      store = new FakePersonaStore ();
-    var personas = new Gee.HashSet<Persona> ();
-    personas.add (new FakePersona (store, number, name));
-    return new Individual (personas);
-  }
 
   // The names of the actions, in the order of the menu
   private string list_actions (MenuModel menu) {
@@ -261,10 +175,13 @@ namespace Contacts.TouchTests {
     var app = AppInfo.get_default_for_uri_scheme ("sms");
     assert_nonnull (app);
 
+    assert_true (Reach.Kind.MESSAGE.is_supported ());
     AppInfo.reset_type_associations ("x-scheme-handler/sms");
     if (AppInfo.get_default_for_uri_scheme ("sms") != null) {
       Test.skip ("This system has an app for sms: of its own");
     } else {
+      // The answer from before is not kept for good
+      wait_for_support (false);
       assert_null (RowTouch.create_swipe_action (individual));
       assert_cmpstr (list_actions (RowTouch.create_menu (individual)), CompareOperator.EQ,
                      "call-contact toggle-favorite-of show-qr-code-of select-contact delete-contact-of");
@@ -275,6 +192,14 @@ namespace Contacts.TouchTests {
     } catch (Error e) {
       error ("Couldn't register the app again: %s", e.message);
     }
+    wait_for_support (true);
+  }
+
+  // GLib takes a moment to notice that the apps have changed
+  private void wait_for_support (bool supported) {
+    for (int i = 0; i < 100 && Reach.Kind.MESSAGE.is_supported () != supported; i++)
+      wait (100);
+    assert_true (Reach.Kind.MESSAGE.is_supported () == supported);
   }
 
   // A quick jerk counts as a swipe, and a call can't be taken back. This looks
@@ -346,6 +271,41 @@ namespace Contacts.TouchTests {
     window.destroy ();
   }
 
+  // A row keeps the widgets of its menu when it goes to another contact, but
+  // what opens is the menu of the one who is there now, or none at all
+  private void menu_after_scrolling () {
+    var touch = new RowTouch (new Gtk.Label ("Row"));
+    var window = new Gtk.Window ();
+    window.child = touch.widget;
+    window.present ();
+    while (!touch.widget.get_mapped ())
+      MainContext.default ().iteration (true);
+
+    foreach (var number in new string?[] { "+49 30 23125 001", null, "+49 30 23125 002" }) {
+      var individual = create_individual (number);
+      touch.set_individual (individual);
+      touch.widget.popup ();
+      var popover = (Gtk.PopoverMenu) find_popover (touch.widget);
+      assert_true (popover.get_mapped ());
+      assert_cmpstr (list_actions (popover.menu_model), CompareOperator.EQ,
+                     list_actions (RowTouch.create_menu (individual)));
+      string id;
+      popover.menu_model.get_item_link (2, Menu.LINK_SECTION)
+                        .get_item_attribute (0, Menu.ATTRIBUTE_TARGET, "s", out id);
+      assert_cmpstr (id, CompareOperator.EQ, individual.id);
+      touch.release ();
+      assert_false (popover.get_mapped ());
+    }
+
+    // As in the selection mode
+    touch.set_individual (null);
+    touch.widget.popup ();
+    var none = find_popover (touch.widget);
+    assert_true (none == null || !none.get_mapped ());
+
+    window.destroy ();
+  }
+
   // One and the same button: a sheet in a narrow window, a popover in a wide one
   private void menu_is_a_sheet () {
     var button = new Gtk.MenuButton ();
@@ -385,26 +345,10 @@ namespace Contacts.TouchTests {
     window.destroy ();
   }
 
-  private void wait (uint ms) {
-    var done = false;
-    Timeout.add_once (ms, () => { done = true; });
-    while (!done)
-      MainContext.default ().iteration (true);
-  }
-
   private void add_contact (Contacts.Store store, string name) {
     var changes = new Gee.HashMultiMap<Individual?, Individual?> ();
     changes.set (null, create_individual (null, name));
     store.aggregator.individuals_changed_detailed (changes);
-  }
-
-  private T? find_child<T> (Gtk.Widget widget) {
-    for (unowned var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
-      T? found = (child is T)? (T) child : find_child<T> (child);
-      if (found != null)
-        return found;
-    }
-    return null;
   }
 
   // The label of an avatar has no space
