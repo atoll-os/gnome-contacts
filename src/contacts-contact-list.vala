@@ -175,7 +175,7 @@ public class Contacts.ContactList : Adw.Bin {
 
     row.individual = null;
 #if HAVE_PRIEL
-    update_touch (item);
+    item.get_data<RowTouch> ("touch").release ();
 #endif
   }
 
