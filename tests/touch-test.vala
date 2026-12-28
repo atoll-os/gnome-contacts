@@ -172,25 +172,34 @@ namespace Contacts.TouchTests {
   // Nothing opens "sms:": the swipe does not become something else
   private void no_app () {
     var individual = create_individual ("+49 30 23125 001");
-    var app = AppInfo.get_default_for_uri_scheme ("sms");
-    assert_nonnull (app);
-
-    assert_true (Reach.Kind.MESSAGE.is_supported ());
-    AppInfo.reset_type_associations ("x-scheme-handler/sms");
-    if (AppInfo.get_default_for_uri_scheme ("sms") != null) {
+    if (AppInfo.get_all_for_type ("x-scheme-handler/sms").length () != 1) {
       Test.skip ("This system has an app for sms: of its own");
-    } else {
+      return;
+    }
+    assert_true (Reach.Kind.MESSAGE.is_supported ());
+
+    // Written as another program does it. After AppInfo has changed the apps
+    // of its own program, GLib may not tell about it.
+    var path = Path.build_filename (Environment.get_user_config_dir (), "mimeapps.list");
+    string apps;
+    try {
+      FileUtils.get_contents (path, out apps);
+      var without = new StringBuilder ();
+      foreach (unowned var line in apps.split ("\n")) {
+        if (!line.has_prefix ("x-scheme-handler/sms="))
+          without.append (line).append_c ('\n');
+      }
+      FileUtils.set_contents (path, without.str);
+
       // The answer from before is not kept for good
       wait_for_support (false);
       assert_null (RowTouch.create_swipe_action (individual));
       assert_cmpstr (list_actions (RowTouch.create_menu (individual)), CompareOperator.EQ,
                      "call-contact toggle-favorite-of show-qr-code-of select-contact delete-contact-of");
-    }
 
-    try {
-      app.set_as_default_for_type ("x-scheme-handler/sms");
+      FileUtils.set_contents (path, apps);
     } catch (Error e) {
-      error ("Couldn't register the app again: %s", e.message);
+      error ("Couldn't change the apps: %s", e.message);
     }
     wait_for_support (true);
   }
