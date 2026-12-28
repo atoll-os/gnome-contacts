@@ -23,6 +23,8 @@ public class Contacts.Avatar : Adw.Bin {
         this._individual.notify.disconnect (on_individual_notify);
 
       this._individual = value;
+      // Not the picture of the one before while the new one loads
+      set_paintable (null);
       update_individual ();
 
       if (this.individual != null)
@@ -43,6 +45,9 @@ public class Contacts.Avatar : Adw.Bin {
   }
 
   public int avatar_size { get; set; default = 48; }
+
+  // Of the picture that is loading
+  private Cancellable? loading = null;
 
   construct {
     this.child = new Adw.Avatar (this.avatar_size, "", false);
@@ -116,26 +121,43 @@ public class Contacts.Avatar : Adw.Bin {
     this.load_avatar.begin (avatar_chunk.avatar);
   }
 
+  public override void dispose () {
+    if (this.loading != null)
+      this.loading.cancel ();
+    base.dispose ();
+  }
+
   private async void load_avatar (LoadableIcon? icon) {
+    // An older picture must not arrive after this one
+    if (this.loading != null)
+      this.loading.cancel ();
+    this.loading = null;
+
     if (icon == null) {
       set_paintable (null);
       return;
     }
 
+    var cancellable = new Cancellable ();
+    this.loading = cancellable;
     try {
-      var stream = yield icon.load_async (this.avatar_size, null);
+      var stream = yield icon.load_async (this.avatar_size, cancellable);
+      cancellable.set_error_if_cancelled ();
       var loader = new Gly.Loader.for_stream (stream);
-      var image = yield loader.load_async (null);
+      var image = yield loader.load_async (cancellable);
       if (image == null)
         return;
 
       var frame_request = new Gly.FrameRequest ();
       frame_request.set_scale (this.avatar_size, this.avatar_size);
-      var frame = yield image.get_specific_frame_async (frame_request, null);
+      var frame = yield image.get_specific_frame_async (frame_request, cancellable);
+      cancellable.set_error_if_cancelled ();
       var texture = GlyGtk4.frame_get_texture (frame);
       set_paintable (texture);
     } catch (Error e) {
-      warning ("Couldn't load avatar of '%s': %s", this.individual.display_name, e.message);
+      // By now this may be the avatar of somebody else, or of nobody
+      if (!cancellable.is_cancelled ())
+        warning ("Couldn't load an avatar: %s", e.message);
     }
   }
 
