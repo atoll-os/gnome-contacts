@@ -48,10 +48,16 @@ public class Contacts.Avatar : Adw.Bin {
 
   // Of the picture that is loading
   private Cancellable? loading = null;
+  private LoadableIcon? icon = null;
 
   construct {
     this.child = new Adw.Avatar (this.avatar_size, "", false);
     bind_property ("avatar-size", this.child, "size", BindingFlags.DEFAULT);
+    // As sharp as the screen, also on another one
+    notify["scale-factor"].connect (() => {
+      if (this.icon != null)
+        load_avatar.begin (this.icon);
+    });
   }
 
   public Avatar (int size, Individual? individual = null) {
@@ -132,28 +138,27 @@ public class Contacts.Avatar : Adw.Bin {
     if (this.loading != null)
       this.loading.cancel ();
     this.loading = null;
+    this.icon = icon;
 
     if (icon == null) {
       set_paintable (null);
       return;
     }
 
+    unowned var cache = AvatarCache.get_default ();
+    var pixels = this.avatar_size * this.scale_factor;
+    var texture = cache.look_up (icon, pixels);
+    if (texture != null) {
+      set_paintable (texture);
+      return;
+    }
+
     var cancellable = new Cancellable ();
     this.loading = cancellable;
     try {
-      var stream = yield icon.load_async (this.avatar_size, cancellable);
-      cancellable.set_error_if_cancelled ();
-      var loader = new Gly.Loader.for_stream (stream);
-      var image = yield loader.load_async (cancellable);
-      if (image == null)
-        return;
-
-      var frame_request = new Gly.FrameRequest ();
-      frame_request.set_scale (this.avatar_size, this.avatar_size);
-      var frame = yield image.get_specific_frame_async (frame_request, cancellable);
-      cancellable.set_error_if_cancelled ();
-      var texture = GlyGtk4.frame_get_texture (frame);
-      set_paintable (texture);
+      texture = yield cache.load (icon, pixels, cancellable);
+      if (!cancellable.is_cancelled ())
+        set_paintable (texture);
     } catch (Error e) {
       // By now this may be the avatar of somebody else, or of nobody
       if (!cancellable.is_cancelled ())
